@@ -1,0 +1,23 @@
+---
+- name: NetConfig Auditor - FRR Connectivity Test
+  hosts: nca_frr
+  gather_facts: false
+
+  tasks:
+    - name: Retrieve FRRouting version
+      ansible.builtin.raw: "show version"
+      register: frr_version
+      changed_when: false
+
+    - name: Display FRRouting version
+      ansible.builtin.debug:
+        msg: "{{ frr_version.stdout }}"
+
+    - name: Retrieve running configuration
+      ansible.builtin.raw: "show running-config"
+      register: frr_config
+      changed_when: false
+
+    - name: Display running configuration
+      ansible.builtin.debug:
+        msg: "{{ frr_config.stdout }}"

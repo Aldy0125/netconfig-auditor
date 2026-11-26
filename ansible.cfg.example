@@ -1,0 +1,8 @@
+[defaults]
+inventory = ./ansible/inventory/smoke.ini.example
+host_key_checking = True
+retry_files_enabled = False
+interpreter_python = auto_silent
+
+[ssh_connection]
+ssh_args = -F ./topology/smoke-test/ssh/config -o ControlMaster=auto -o ControlPersist=60s

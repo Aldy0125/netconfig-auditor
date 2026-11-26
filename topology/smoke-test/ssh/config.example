@@ -1,0 +1,14 @@
+Host nca-smoke-R1
+    HostName 172.20.20.2
+    HostKeyAlias clab-nca-smoke-R1
+    User admin
+    Port 22
+    IdentityFile ~/.ssh/netconfig_auditor_lab_ed25519
+    IdentitiesOnly yes
+    UserKnownHostsFile ~/.ssh/netconfig_auditor_known_hosts
+    GlobalKnownHostsFile /dev/null
+    StrictHostKeyChecking yes
+    PreferredAuthentications publickey
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    ConnectTimeout 5

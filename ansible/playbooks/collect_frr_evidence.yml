@@ -1,0 +1,68 @@
+---
+- name: NetConfig Auditor - Configuration Evidence Collector
+  hosts: nca_frr
+  gather_facts: false
+
+  tasks:
+    - name: Generate unique evidence run ID
+      ansible.builtin.set_fact:
+        evidence_run_id: "{{ lookup('pipe', 'date -u +%Y%m%dT%H%M%S%N') }}"
+      delegate_to: localhost
+      delegate_facts: true
+      run_once: true
+
+    - name: Create evidence directory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../../data/raw/smoke-test/{{ hostvars['localhost'].evidence_run_id }}"
+        state: directory
+        mode: "0750"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Collect FRRouting version
+      ansible.builtin.raw: "show version"
+      register: frr_version
+      changed_when: false
+
+    - name: Collect running configuration
+      ansible.builtin.raw: "show running-config"
+      register: frr_config
+      changed_when: false
+
+    - name: Validate collected evidence
+      ansible.builtin.assert:
+        that:
+          - frr_version.rc == 0
+          - "'FRRouting' in frr_version.stdout"
+          - frr_config.rc == 0
+          - "'frr version' in frr_config.stdout"
+        fail_msg: "FRR evidence validation failed."
+        success_msg: "FRR evidence successfully validated."
+
+    - name: Save FRR version evidence
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/../../data/raw/smoke-test/{{ hostvars['localhost'].evidence_run_id }}/{{ inventory_hostname }}-version.txt"
+        mode: "0640"
+        content: |
+          NetConfig Auditor - FRR Version Evidence
+          Run ID: {{ hostvars['localhost'].evidence_run_id }}
+          Device: {{ inventory_hostname }}
+          Command: show version
+          Exit Code: {{ frr_version.rc }}
+
+          {{ frr_version.stdout }}
+      delegate_to: localhost
+
+    - name: Save FRR configuration evidence
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/../../data/raw/smoke-test/{{ hostvars['localhost'].evidence_run_id }}/{{ inventory_hostname }}-running-config.txt"
+        mode: "0640"
+        content: |
+          NetConfig Auditor - Running Configuration Evidence
+          Run ID: {{ hostvars['localhost'].evidence_run_id }}
+          Device: {{ inventory_hostname }}
+          Command: show running-config
+          Exit Code: {{ frr_config.rc }}
+
+          {{ frr_config.stdout }}
+      delegate_to: localhost

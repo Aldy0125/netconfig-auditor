@@ -1,0 +1,56 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Python environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Credentials and private keys
+*.pem
+*.key
+*.ppk
+id_rsa
+id_ed25519
+
+# Containerlab runtime
+**/clab-*/
+**/.tls/
+**/authorized_keys
+**/.state.clab.yaml
+**/topology-data.json
+**/ansible-inventory.yml
+**/nornir-simple-inventory.yml
+
+# Local backups
+/backups/**
+!/backups/**/.gitkeep
+
+# Raw experiment evidence
+/data/raw/**
+!/data/raw/**/.gitkeep
+
+# Logs
+/logs/**
+!/logs/**/.gitkeep
+
+# Temporary files
+*.tmp
+*.swp
+*.bak
+*.retry
+.DS_Store
+Thumbs.db
+/topology/smoke-test/ssh/config
+/topology/smoke-test/ssh/known_hosts
+/ansible.cfg
+/ansible/inventory/smoke.ini

@@ -1,0 +1,9 @@
+name: nca-smoke
+
+topology:
+  nodes:
+    R1:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
