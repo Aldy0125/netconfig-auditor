@@ -23,6 +23,12 @@ from scripts.config_audit.history import (
 
 from scripts.config_audit.backup import BackupRepository
 from scripts.config_audit.restore import BackupRestorer
+from scripts.config_audit.remediation import build_remediation_plan
+from scripts.config_audit.remediation_policy import RemediationPolicy
+from scripts.config_audit.remediation_report import (
+    build_remediation_report,
+    write_remediation_report,
+)
 
 
 def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
@@ -428,6 +434,86 @@ def _run_restore_sandbox(args) -> int:
     return 0
 
 
+def _run_remediation_plan(args) -> int:
+    desired = load_desired_configuration(args.desired)
+    actual = load_running_evidence(args.evidence)
+
+    policy = RemediationPolicy(
+        allowed_add_commands=frozenset(args.allow_add),
+        allowed_remove_commands=frozenset(args.allow_remove),
+    )
+
+    plan = build_remediation_plan(
+        desired.normalized,
+        actual.normalized,
+        policy,
+    )
+
+    print("========== REMEDIATION PLAN ==========")
+    print("Device:", args.device)
+    print("Status:", plan.status.value.upper())
+    print("Desired SHA256:", plan.desired_sha256)
+    print("Actual SHA256:", plan.actual_sha256)
+    print("Total actions:", plan.total_actions)
+    print("Blocked actions:", plan.blocked_actions)
+    print("Approval required:", "YES" if plan.requires_approval else "NO")
+    print("Execution: DISABLED (planning only)")
+
+    for index, action in enumerate(plan.actions, 1):
+        print(f"\nAction {index}")
+        print("Operation:", action.operation.value.upper())
+        print("Context:", " / ".join(action.path) or "(global)")
+        print("Change type:", action.change_type.value)
+
+        if action.policy_decision.allowed:
+            print("Command:", action.command)
+            print("Policy: ALLOWED")
+        else:
+            print("Command: [HIDDEN - BLOCKED]")
+            print("Policy: BLOCKED")
+
+        print("Reason:", action.policy_decision.reason)
+
+    if args.report and not args.run_id:
+        raise ValueError(
+            "--run-id is required when --report is specified."
+        )
+
+    if args.run_id and not args.report:
+        raise ValueError(
+            "--report is required when --run-id is specified."
+        )
+
+    if args.report:
+        report = build_remediation_report(
+            plan,
+            run_id=args.run_id,
+            device=args.device,
+            desired_source=desired.source_path,
+            actual_source=actual.source_path,
+        )
+
+        report_path = write_remediation_report(
+            report,
+            args.report,
+        )
+
+        print("Report:", report_path)
+
+    if plan.is_compliant:
+        print("\n[PASS] No remediation required.")
+        return 0
+
+    if plan.is_blocked:
+        print("\n[BLOCKED] Review blocked remediation actions.")
+        return 1
+
+    print("\n[PASS] Remediation plan generated.")
+    print("[INFO] Operator approval is required before any future execution.")
+
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="netconfig-auditor",
@@ -603,6 +689,67 @@ def build_parser() -> argparse.ArgumentParser:
 
     restore_sandbox_parser.set_defaults(
         handler=_run_restore_sandbox
+    )
+
+    remediation_parser = subparsers.add_parser(
+        "remediation",
+        help="Generate policy-checked remediation plans.",
+    )
+
+    remediation_subparsers = remediation_parser.add_subparsers(
+        dest="remediation_action",
+        required=True,
+    )
+
+    remediation_plan_parser = remediation_subparsers.add_parser(
+        "plan",
+        help="Generate a non-executing remediation plan.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--desired",
+        required=True,
+        help="Path to desired FRR configuration.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--evidence",
+        required=True,
+        help="Path to actual running-configuration evidence.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--device",
+        required=True,
+        help="Network device identifier.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--report",
+        help="Optional JSON remediation report output path.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--run-id",
+        help="Unique report identifier. Required with --report.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--allow-add",
+        action="append",
+        default=[],
+        help="Exact command allowed for ADD. Repeat for multiple commands.",
+    )
+
+    remediation_plan_parser.add_argument(
+        "--allow-remove",
+        action="append",
+        default=[],
+        help="Exact command allowed for REMOVE. Repeat for multiple commands.",
+    )
+
+    remediation_plan_parser.set_defaults(
+        handler=_run_remediation_plan
     )
 
     return parser
