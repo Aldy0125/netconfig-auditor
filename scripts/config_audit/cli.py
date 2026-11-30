@@ -15,6 +15,11 @@ from scripts.config_audit.report_generator import (
     write_audit_report,
 )
 
+from scripts.config_audit.history import (
+    AuditHistoryError,
+    AuditHistoryRepository,
+)
+
 
 def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
@@ -124,6 +129,134 @@ def _run_audit(args) -> int:
     return 1
 
 
+def _run_history_list(args) -> int:
+    repository = AuditHistoryRepository(args.reports_root)
+
+    records = repository.list_records(
+        device=args.device,
+        status=args.status,
+    )
+
+    print("========== AUDIT HISTORY ==========")
+    print("Reports root:", repository.reports_root)
+    print("Total records:", len(records))
+
+    if not records:
+        print("[INFO] No audit reports found.")
+        return 0
+
+    print()
+    print(
+        "TIMESTAMP | DEVICE | STATUS | COMPLIANCE | "
+        "CHANGES | RUN ID | REPORT"
+    )
+
+    for record in records:
+        print(
+            f"{record.generated_at.isoformat(timespec='seconds')} | "
+            f"{record.device} | "
+            f"{record.status.upper()} | "
+            f"{record.compliance_score_percent:.2f}% | "
+            f"{record.total_changes} | "
+            f"{record.run_id} | "
+            f"{record.report_path}"
+        )
+
+    return 0
+
+
+def _run_history_show(args) -> int:
+    repository = AuditHistoryRepository(args.reports_root)
+
+    report_root = repository.reports_root
+    report_path = Path(args.report).expanduser()
+
+    if not report_path.is_absolute():
+        report_path = Path.cwd() / report_path
+
+    report_path = report_path.resolve()
+
+    try:
+        relative_path = report_path.relative_to(report_root)
+    except ValueError as exc:
+        raise ValueError(
+            "Report path must be inside the reports root."
+        ) from exc
+
+    if not report_path.is_file():
+        raise AuditHistoryError(
+            f"Audit report does not exist: {report_path}"
+        )
+
+    records = repository.list_records()
+
+    record = next(
+        (
+            item for item in records
+            if item.report_path == relative_path.as_posix()
+        ),
+        None,
+    )
+
+    if record is None:
+        raise AuditHistoryError(
+            "Audit report was not found in history."
+        )
+
+    print("========== AUDIT HISTORY DETAIL ==========")
+    print("Report:", record.report_path)
+    print("Schema version:", record.schema_version)
+    print("Run ID:", record.run_id)
+    print("Device:", record.device)
+    print("Generated at:", record.generated_at.isoformat())
+    print("Evidence source:", record.evidence_source)
+
+    print()
+    print("========== AUDIT RESULT ==========")
+    print("Status:", record.status.upper())
+    print(f"Compliance: {record.compliance_score_percent:.2f}%")
+    print("Desired entries:", record.desired_entries)
+    print("Actual entries:", record.actual_entries)
+    print("Exact matches:", record.exact_matches)
+    print("Total changes:", record.total_changes)
+    print("Added:", record.added)
+    print("Removed:", record.removed)
+    print("Modified:", record.modified)
+
+    print()
+    print("========== CONFIGURATION HASHES ==========")
+    print("Desired SHA256:", record.desired_sha256)
+    print("Actual SHA256:", record.actual_sha256)
+
+    print()
+    print("========== EVIDENCE INTEGRITY ==========")
+    print("Raw SHA256:", record.evidence_raw_sha256 or "N/A")
+    print("Size:", record.evidence_size_bytes or "N/A")
+
+    print()
+    print("========== CONFIGURATION CHANGES ==========")
+
+    if not record.changes:
+        print("No configuration changes.")
+    else:
+        for index, change in enumerate(record.changes, start=1):
+            context = " > ".join(change.path) or "(global)"
+
+            print(
+                f"{index}. [{change.change_type.upper()}] "
+                f"{context}: {change.command}"
+            )
+            print("   Line:", change.line_number)
+
+            if change.previous_command:
+                print(
+                    "   Previous command:",
+                    change.previous_command,
+                )
+
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="netconfig-auditor",
@@ -162,6 +295,52 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_input_arguments(validate_parser)
     validate_parser.set_defaults(handler=_run_validate)
+
+    history_parser = subparsers.add_parser(
+        "history",
+        help="Browse historical audit reports.",
+    )
+
+    history_subparsers = history_parser.add_subparsers(
+        dest="history_action",
+        required=True,
+    )
+
+    history_list_parser = history_subparsers.add_parser(
+        "list",
+        help="List historical audit reports.",
+    )
+    history_list_parser.add_argument(
+        "--reports-root",
+        default="reports",
+        help="Root directory containing JSON audit reports.",
+    )
+    history_list_parser.add_argument(
+        "--device",
+        help="Filter by network device.",
+    )
+    history_list_parser.add_argument(
+        "--status",
+        choices=["compliant", "drift", "invalid"],
+        help="Filter by audit status.",
+    )
+    history_list_parser.set_defaults(handler=_run_history_list)
+
+    history_show_parser = history_subparsers.add_parser(
+        "show",
+        help="Show one historical audit report.",
+    )
+    history_show_parser.add_argument(
+        "--reports-root",
+        default="reports",
+        help="Root directory containing JSON audit reports.",
+    )
+    history_show_parser.add_argument(
+        "--report",
+        required=True,
+        help="Path to the JSON audit report.",
+    )
+    history_show_parser.set_defaults(handler=_run_history_show)
 
     return parser
 
