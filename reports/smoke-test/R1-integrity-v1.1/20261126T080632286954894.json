@@ -1,0 +1,33 @@
+{
+  "audit": {
+    "device": "R1",
+    "evidence_source": "data/raw/smoke-test/20261126T080632286954894/nca-smoke-R1-running-config.txt",
+    "generated_at": "2026-11-30T01:04:18+00:00",
+    "run_id": "20261126T080632286954894"
+  },
+  "changes": [],
+  "configuration": {
+    "actual_entries": 5,
+    "desired_entries": 5,
+    "exact_matches": 5
+  },
+  "evidence_integrity": {
+    "raw_sha256": "54939c564c37fdce98b53c66a1a062c4d885cd7025b5ed131177c7d049c50dcf",
+    "size_bytes": 344
+  },
+  "hashes": {
+    "actual_sha256": "477ce1dc5789bad666697f5422a492f41a40b573fab1e9208af95da86ff17681",
+    "desired_sha256": "477ce1dc5789bad666697f5422a492f41a40b573fab1e9208af95da86ff17681"
+  },
+  "result": {
+    "change_counts": {
+      "added": 0,
+      "modified": 0,
+      "removed": 0
+    },
+    "compliance_score_percent": 100.0,
+    "status": "compliant",
+    "total_changes": 0
+  },
+  "schema_version": "1.1"
+}
