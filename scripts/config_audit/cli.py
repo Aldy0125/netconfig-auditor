@@ -23,11 +23,21 @@ from scripts.config_audit.history import (
 
 from scripts.config_audit.backup import BackupRepository
 from scripts.config_audit.restore import BackupRestorer
-from scripts.config_audit.remediation import build_remediation_plan
+from scripts.config_audit.remediation import (
+    RemediationPlanStatus,
+    build_remediation_plan,
+)
 from scripts.config_audit.remediation_policy import RemediationPolicy
 from scripts.config_audit.remediation_report import (
     build_remediation_report,
     write_remediation_report,
+)
+
+from scripts.config_audit.remediation_approval import (
+    create_approval,
+    load_approval,
+    verify_approval,
+    write_approval,
 )
 
 
@@ -514,6 +524,125 @@ def _run_remediation_plan(args) -> int:
     return 0
 
 
+def _build_approval_plan(args):
+    run_id = _validate_run_id(args.run_id)
+    desired, actual = _load_inputs(args)
+
+    policy = RemediationPolicy(
+        allowed_add_commands=frozenset(args.allow_add),
+        allowed_remove_commands=frozenset(args.allow_remove),
+    )
+
+    plan = build_remediation_plan(
+        desired.normalized,
+        actual.normalized,
+        policy,
+    )
+
+    return desired, actual, plan, run_id
+
+
+def _run_approval_create(args) -> int:
+    _, _, plan, run_id = _build_approval_plan(args)
+
+    print("========== APPROVAL CREATION ==========")
+    print("Device:", args.device)
+    print("Run ID:", run_id)
+    print("Plan status:", plan.status.value.upper())
+    print("Desired SHA256:", plan.desired_sha256)
+    print("Actual SHA256:", plan.actual_sha256)
+    print("Total actions:", plan.total_actions)
+    print("Blocked actions:", plan.blocked_actions)
+
+    if plan.status != RemediationPlanStatus.READY:
+        print("\n[REJECTED] Only READY plans can receive approval.")
+        return 1
+
+    if not plan.requires_approval:
+        print("\n[REJECTED] Explicit approval is not required by this plan.")
+        return 1
+
+    approval = create_approval(
+        plan,
+        device=args.device,
+        run_id=run_id,
+        approved_by=args.approved_by,
+        ttl_minutes=args.ttl_minutes,
+    )
+
+    output_path = write_approval(
+        approval,
+        args.output,
+    )
+
+    print("\n[PASS] Approval record created.")
+    print("Approved by:", approval.approved_by)
+    print("Approved at:", approval.approved_at)
+    print("Expires at:", approval.expires_at)
+    print("Plan SHA256:", approval.plan_sha256)
+    print("Approval file:", output_path)
+    print("[INFO] No network configuration was executed.")
+
+    return 0
+
+
+def _run_approval_inspect(args) -> int:
+    approval = load_approval(args.approval)
+
+    print("========== APPROVAL INSPECTION ==========")
+    print("Record validation: PASS")
+    print("Schema version:", approval.schema_version)
+    print("Device:", approval.device)
+    print("Run ID:", approval.run_id)
+    print("Approved by:", approval.approved_by)
+    print("Approved at:", approval.approved_at)
+    print("Expires at:", approval.expires_at)
+    print("Plan SHA256:", approval.plan_sha256)
+    print("Desired SHA256:", approval.desired_sha256)
+    print("Actual SHA256:", approval.actual_sha256)
+    print("Approval file:", Path(args.approval))
+    print()
+    print("[INFO] Current plan verification has not been performed.")
+    print("[INFO] Record validation does not prove operator identity.")
+
+    return 0
+
+
+def _run_approval_verify(args) -> int:
+    approval = load_approval(args.approval)
+    _, _, plan, run_id = _build_approval_plan(args)
+
+    print("========== APPROVAL VERIFICATION ==========")
+    print("Device:", args.device)
+    print("Run ID:", run_id)
+    print("Current plan status:", plan.status.value.upper())
+
+    if plan.status != RemediationPlanStatus.READY:
+        print("\n[REJECTED] Current plan is not READY.")
+        return 1
+
+    if not plan.requires_approval:
+        print("\n[REJECTED] Current plan does not require approval.")
+        return 1
+
+    verify_approval(
+        approval,
+        plan,
+        device=args.device,
+        run_id=run_id,
+    )
+
+    print("Plan SHA256:", approval.plan_sha256)
+    print("Desired SHA256:", approval.desired_sha256)
+    print("Actual SHA256:", approval.actual_sha256)
+    print("Approved by:", approval.approved_by)
+    print("Expires at:", approval.expires_at)
+    print("\n[PASS] Approval matches the current remediation plan.")
+    print("[INFO] Verification only. No network configuration was executed.")
+
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="netconfig-auditor",
@@ -750,6 +879,131 @@ def build_parser() -> argparse.ArgumentParser:
 
     remediation_plan_parser.set_defaults(
         handler=_run_remediation_plan
+    )
+
+    approval_parser = subparsers.add_parser(
+        "approval",
+        help="Create and verify remediation approvals.",
+    )
+
+    approval_subparsers = approval_parser.add_subparsers(
+        dest="approval_action",
+        required=True,
+    )
+
+    approval_create_parser = approval_subparsers.add_parser(
+        "create",
+        help="Create approval for a READY remediation plan.",
+    )
+
+    approval_create_parser.add_argument(
+        "--desired",
+        required=True,
+        help="Path to desired FRR configuration.",
+    )
+    approval_create_parser.add_argument(
+        "--evidence",
+        required=True,
+        help="Path to actual running-configuration evidence.",
+    )
+    approval_create_parser.add_argument(
+        "--device",
+        required=True,
+        help="Network device identifier.",
+    )
+    approval_create_parser.add_argument(
+        "--run-id",
+        required=True,
+        help="Unique remediation run identifier.",
+    )
+    approval_create_parser.add_argument(
+        "--approved-by",
+        required=True,
+        help="Operator identifier recorded in the approval.",
+    )
+    approval_create_parser.add_argument(
+        "--ttl-minutes",
+        type=int,
+        default=15,
+        help="Approval lifetime in minutes (1-60).",
+    )
+    approval_create_parser.add_argument(
+        "--output",
+        required=True,
+        help="New approval JSON file path.",
+    )
+    approval_create_parser.add_argument(
+        "--allow-add",
+        action="append",
+        default=[],
+        help="Exact command allowed for ADD. Repeat as needed.",
+    )
+    approval_create_parser.add_argument(
+        "--allow-remove",
+        action="append",
+        default=[],
+        help="Exact command allowed for REMOVE. Repeat as needed.",
+    )
+    approval_create_parser.set_defaults(
+        handler=_run_approval_create
+    )
+
+    approval_inspect_parser = approval_subparsers.add_parser(
+        "inspect",
+        help="Inspect a structurally valid approval file.",
+    )
+    approval_inspect_parser.add_argument(
+        "--approval",
+        required=True,
+        help="Path to approval JSON file.",
+    )
+    approval_inspect_parser.set_defaults(
+        handler=_run_approval_inspect
+    )
+
+    approval_verify_parser = approval_subparsers.add_parser(
+        "verify",
+        help="Verify approval against the current remediation plan.",
+    )
+    approval_verify_parser.add_argument(
+        "--approval",
+        required=True,
+        help="Path to approval JSON file.",
+    )
+    approval_verify_parser.add_argument(
+        "--desired",
+        required=True,
+        help="Path to desired FRR configuration.",
+    )
+    approval_verify_parser.add_argument(
+        "--evidence",
+        required=True,
+        help="Path to actual running-configuration evidence.",
+    )
+    approval_verify_parser.add_argument(
+        "--device",
+        required=True,
+        help="Network device identifier.",
+    )
+    approval_verify_parser.add_argument(
+        "--run-id",
+        required=True,
+        help="Remediation run identifier.",
+    )
+    approval_verify_parser.add_argument(
+        "--allow-add",
+        action="append",
+        default=[],
+        help="Exact command allowed for ADD. Repeat as needed.",
+    )
+    approval_verify_parser.add_argument(
+        "--allow-remove",
+        action="append",
+        default=[],
+        help="Exact command allowed for REMOVE. Repeat as needed.",
+    )
+    approval_verify_parser.set_defaults(
+        handler=_run_approval_verify
     )
 
     return parser

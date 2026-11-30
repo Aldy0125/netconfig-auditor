@@ -3,6 +3,8 @@
 import hashlib
 import json
 import os
+import re
+import stat
 
 from dataclasses import dataclass
 from datetime import datetime, timezone, timedelta
@@ -15,6 +17,19 @@ from scripts.config_audit.remediation import (
 
 
 SCHEMA_VERSION = "1.0"
+MAX_APPROVAL_FILE_BYTES = 64 * 1024
+
+_APPROVAL_FIELDS = frozenset({
+    "schema_version",
+    "device",
+    "run_id",
+    "plan_sha256",
+    "desired_sha256",
+    "actual_sha256",
+    "approved_by",
+    "approved_at",
+    "expires_at",
+})
 
 
 class ApprovalError(ValueError):
@@ -74,6 +89,67 @@ def _parse_timestamp(value, field):
         )
 
     return parsed
+
+
+def _parse_utc_timestamp(value, field):
+    parsed = _parse_timestamp(value, field)
+
+    if parsed.utcoffset() != timedelta(0):
+        raise ApprovalError(f"{field} must use UTC.")
+
+    return parsed
+
+
+def _validate_approval_record(approval):
+    """Validate every field of an approval record."""
+
+    if not isinstance(approval, RemediationApproval):
+        raise TypeError("approval must be a RemediationApproval.")
+
+    if approval.schema_version != SCHEMA_VERSION:
+        raise ApprovalError("Unsupported approval schema.")
+
+    for field in ("device", "run_id"):
+        value = getattr(approval, field)
+        if _validate_component(value, field) != value:
+            raise ApprovalError(f"Non-canonical {field}.")
+
+    approved_by = _validate_text(
+        approval.approved_by,
+        "approved_by",
+    )
+    if approved_by != approval.approved_by:
+        raise ApprovalError("Non-canonical approved_by.")
+
+    for field in (
+        "plan_sha256",
+        "desired_sha256",
+        "actual_sha256",
+    ):
+        value = getattr(approval, field)
+        if (
+            not isinstance(value, str)
+            or re.fullmatch(r"[0-9a-f]{64}", value) is None
+        ):
+            raise ApprovalError(f"Invalid {field}.")
+
+    approved_at = _parse_utc_timestamp(
+        approval.approved_at,
+        "approved_at",
+    )
+    expires_at = _parse_utc_timestamp(
+        approval.expires_at,
+        "expires_at",
+    )
+
+    lifetime = expires_at - approved_at
+
+    if not timedelta(minutes=1) <= lifetime <= timedelta(minutes=60):
+        raise ApprovalError(
+            "Approval lifetime must be between 1 and 60 minutes."
+        )
+
+    return approved_at, expires_at
 
 
 def _plan_payload(plan):
@@ -204,6 +280,8 @@ def verify_approval(
             "approval must be a RemediationApproval."
         )
 
+    _validate_approval_record(approval)
+
     device = _validate_component(device, "device")
     run_id = _validate_component(run_id, "run_id")
 
@@ -257,6 +335,8 @@ def serialize_approval(approval):
     if not isinstance(approval, RemediationApproval):
         raise TypeError("Invalid approval object.")
 
+    _validate_approval_record(approval)
+
     return json.dumps(
         {
             "schema_version": approval.schema_version,
@@ -272,6 +352,126 @@ def serialize_approval(approval):
         indent=2,
         sort_keys=True,
     ) + "\n"
+
+
+def _reject_duplicate_json_keys(pairs):
+    result = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ApprovalError(
+                "Duplicate JSON keys are not allowed."
+            )
+        result[key] = value
+
+    return result
+
+
+def _reject_json_constant(value):
+    raise ApprovalError("Invalid JSON numeric constant.")
+
+
+def load_approval(input_path):
+    """Safely load and validate an approval JSON file."""
+
+    try:
+        path = Path(input_path)
+    except (TypeError, ValueError) as exc:
+        raise ApprovalError("Invalid approval file path.") from exc
+
+    if not hasattr(os, "O_NOFOLLOW"):
+        try:
+            if stat.S_ISLNK(path.lstat().st_mode):
+                raise ApprovalError(
+                    "Approval symlink is not allowed."
+                )
+        except OSError as exc:
+            raise ApprovalError(
+                "Unable to inspect approval file."
+            ) from exc
+
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
+
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+
+    try:
+        descriptor = os.open(path, flags)
+    except (OSError, ValueError) as exc:
+        raise ApprovalError(
+            "Unable to open approval file."
+        ) from exc
+
+    try:
+        metadata = os.fstat(descriptor)
+
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ApprovalError(
+                "Approval path must reference a regular file."
+            )
+
+        if metadata.st_size > MAX_APPROVAL_FILE_BYTES:
+            raise ApprovalError(
+                "Approval file exceeds size limit."
+            )
+
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = None
+            raw = stream.read(MAX_APPROVAL_FILE_BYTES + 1)
+
+        if len(raw) > MAX_APPROVAL_FILE_BYTES:
+            raise ApprovalError(
+                "Approval file exceeds size limit."
+            )
+
+    except ApprovalError:
+        raise
+    except OSError as exc:
+        raise ApprovalError(
+            "Unable to read approval file."
+        ) from exc
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+    try:
+        content = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ApprovalError(
+            "Approval file must contain valid UTF-8."
+        ) from exc
+
+    try:
+        payload = json.loads(
+            content,
+            object_pairs_hook=_reject_duplicate_json_keys,
+            parse_constant=_reject_json_constant,
+        )
+    except ApprovalError:
+        raise
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        raise ApprovalError("Invalid approval JSON.") from exc
+
+    if not isinstance(payload, dict):
+        raise ApprovalError(
+            "Approval JSON must be an object."
+        )
+
+    if set(payload) != _APPROVAL_FIELDS:
+        raise ApprovalError(
+            "Approval JSON contains missing or unknown fields."
+        )
+
+    try:
+        approval = RemediationApproval(**payload)
+    except TypeError as exc:
+        raise ApprovalError(
+            "Invalid approval fields."
+        ) from exc
+
+    _validate_approval_record(approval)
+
+    return approval
 
 
 def write_approval(approval, output_path):
