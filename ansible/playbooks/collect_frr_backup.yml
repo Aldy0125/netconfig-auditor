@@ -1,0 +1,68 @@
+---
+- name: NetConfig Auditor - Runtime Backup Collector
+  hosts: nca_frr
+  gather_facts: false
+
+  pre_tasks:
+    - name: Validate backup staging directory
+      ansible.builtin.assert:
+        that:
+          - backup_staging_dir is defined
+          - backup_staging_dir | length > 0
+          - backup_staging_dir is match('^/')
+        fail_msg: "A valid absolute backup staging directory is required."
+
+    - name: Create host staging directory
+      ansible.builtin.file:
+        path: "{{ backup_staging_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+
+  tasks:
+    - name: Collect FRRouting version
+      ansible.builtin.raw: "show version"
+      register: frr_version
+      changed_when: false
+
+    - name: Validate FRRouting version
+      ansible.builtin.assert:
+        that:
+          - frr_version.rc == 0
+          - "'FRRouting' in frr_version.stdout"
+        fail_msg: "FRRouting version collection failed."
+
+    - name: Collect running configuration
+      ansible.builtin.raw: "show running-config"
+      register: frr_config
+      changed_when: false
+
+    - name: Validate running configuration
+      ansible.builtin.assert:
+        that:
+          - frr_config.rc == 0
+          - "'Current configuration:' in frr_config.stdout"
+          - "'frr version' in frr_config.stdout"
+        fail_msg: "Running configuration validation failed."
+
+    - name: Save runtime configuration
+      ansible.builtin.copy:
+        dest: "{{ backup_staging_dir }}/{{ inventory_hostname }}/running-config.txt"
+        content: "{{ frr_config.stdout }}"
+        mode: "0600"
+      delegate_to: localhost
+
+    - name: Save FRRouting version
+      ansible.builtin.copy:
+        dest: "{{ backup_staging_dir }}/{{ inventory_hostname }}/version.txt"
+        content: "{{ frr_version.stdout }}"
+        mode: "0600"
+      delegate_to: localhost
+
+    - name: Display collection summary
+      ansible.builtin.debug:
+        msg:
+          - "Device: {{ inventory_hostname }}"
+          - "FRR version successfully collected."
+          - "Running configuration successfully collected."
+          - "Staging: {{ backup_staging_dir }}/{{ inventory_hostname }}"

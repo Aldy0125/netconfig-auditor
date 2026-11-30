@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+import tempfile
 from pathlib import Path
 
 from scripts.config_audit.compliance import evaluate_compliance
@@ -19,6 +20,9 @@ from scripts.config_audit.history import (
     AuditHistoryError,
     AuditHistoryRepository,
 )
+
+from scripts.config_audit.backup import BackupRepository
+from scripts.config_audit.restore import BackupRestorer
 
 
 def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
@@ -257,6 +261,173 @@ def _run_history_show(args) -> int:
     return 0
 
 
+def _run_backup_create(args) -> int:
+    repository = BackupRepository(args.backups_root)
+
+    record = repository.create_backup(
+        source_dir=args.source_dir,
+        device=args.device,
+        backup_id=args.backup_id,
+        runtime_dir=args.runtime_dir,
+    )
+
+    print("========== BACKUP CREATED ==========")
+    print("Backup ID:", record.backup_id)
+    print("Device:", record.device)
+    print("Created at:", record.created_at)
+    print("Backup path:", record.backup_path)
+    print("Files:", len(record.files))
+
+    for item in record.files:
+        print(
+            f"{item.path} | {item.size_bytes} bytes "
+            f"| SHA256: {item.sha256}"
+        )
+
+    print("\n[PASS] Backup created successfully.")
+    return 0
+
+
+def _run_backup_verify(args) -> int:
+    repository = BackupRepository(args.backups_root)
+
+    backup_path = Path(args.path).expanduser()
+
+    if not backup_path.is_absolute():
+        backup_path = Path.cwd() / backup_path
+
+    if backup_path.is_symlink():
+        raise ValueError("Backup path cannot be a symlink.")
+
+    backup_path = backup_path.resolve()
+    backup_root = repository.backups_root.resolve()
+
+    try:
+        backup_path.relative_to(backup_root)
+    except ValueError as exc:
+        raise ValueError(
+            "Backup path must be inside the backups root."
+        ) from exc
+
+    result = repository.verify_backup(backup_path)
+
+    print("========== BACKUP VERIFICATION ==========")
+    print("Backup ID:", result.backup_id)
+    print("Device:", result.device)
+    print("Backup path:", result.backup_path)
+    print("Verified files:", result.verified_files)
+    print("Manifest SHA256:", result.manifest_sha256)
+    print("\n[PASS] Backup integrity verified.")
+
+    return 0
+
+
+def _run_restore_sandbox(args) -> int:
+    backup_root_arg = Path(args.backups_root).expanduser()
+
+    if backup_root_arg.is_symlink():
+        raise ValueError("Backup root cannot be a symlink.")
+
+    backup_root = backup_root_arg.resolve(strict=True)
+
+    if not backup_root.is_dir():
+        raise ValueError("Backup root must be a directory.")
+
+    backup_arg = Path(args.backup).expanduser()
+
+    if backup_arg.is_symlink():
+        raise ValueError("Backup path cannot be a symlink.")
+
+    if not backup_arg.is_absolute():
+        backup_arg = Path.cwd() / backup_arg
+
+    backup_path = backup_arg.resolve(strict=True)
+
+    try:
+        backup_path.relative_to(backup_root)
+    except ValueError as exc:
+        raise ValueError(
+            "Backup must be inside the configured backup root."
+        ) from exc
+
+    verification = BackupRepository(
+        backup_root
+    ).verify_backup(backup_path)
+
+    sandbox_arg = Path(args.sandbox_root).expanduser()
+
+    if not sandbox_arg.is_absolute():
+        raise ValueError("Sandbox root must be an absolute path.")
+
+    if sandbox_arg.is_symlink():
+        raise ValueError("Sandbox root cannot be a symlink.")
+
+    sandbox_root = sandbox_arg.resolve()
+    temp_root = Path(tempfile.gettempdir()).resolve()
+
+    try:
+        sandbox_root.relative_to(temp_root)
+    except ValueError as exc:
+        raise ValueError(
+            "Restoration sandbox must be inside the system temp directory."
+        ) from exc
+
+    if sandbox_root == temp_root:
+        raise ValueError(
+            "System temp directory itself cannot be the sandbox."
+        )
+
+    if sandbox_root.exists():
+        if not sandbox_root.is_dir():
+            raise ValueError("Sandbox root must be a directory.")
+
+        if sandbox_root.stat().st_mode & 0o077:
+            raise ValueError(
+                "Existing sandbox root permissions must be private."
+            )
+    else:
+        sandbox_root.mkdir(parents=True, mode=0o700)
+
+    device_root = sandbox_root / verification.device
+
+    if device_root.is_symlink():
+        raise ValueError("Device sandbox cannot be a symlink.")
+
+    if device_root.exists():
+        if not device_root.is_dir():
+            raise ValueError("Device sandbox must be a directory.")
+
+        if device_root.stat().st_mode & 0o077:
+            raise ValueError(
+                "Existing device sandbox permissions must be private."
+            )
+    else:
+        device_root.mkdir(mode=0o700)
+
+    target = device_root / verification.backup_id
+
+    result = BackupRestorer(
+        backup_root
+    ).restore_to_directory(
+        backup_path,
+        target,
+    )
+
+    print("========== SANDBOX RESTORATION ==========")
+    print("Backup ID:", result.backup_id)
+    print("Device:", result.device)
+    print("Target:", result.target_dir)
+    print("Restored files:", len(result.restored_files))
+
+    for name in result.restored_files:
+        print("[RESTORED]", name)
+
+    print("\n[PASS] Sandbox restoration completed.")
+    print("[INFO] No live router configuration was modified.")
+
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="netconfig-auditor",
@@ -341,6 +512,98 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to the JSON audit report.",
     )
     history_show_parser.set_defaults(handler=_run_history_show)
+
+    backup_parser = subparsers.add_parser(
+        "backup",
+        help="Create and verify configuration backups.",
+    )
+
+    backup_subparsers = backup_parser.add_subparsers(
+        dest="backup_action",
+        required=True,
+    )
+
+    backup_create_parser = backup_subparsers.add_parser(
+        "create",
+        help="Create a versioned filesystem backup.",
+    )
+    backup_create_parser.add_argument(
+        "--source-dir",
+        required=True,
+        help="Directory containing FRR configuration files.",
+    )
+    backup_create_parser.add_argument(
+        "--runtime-dir",
+        help="Optional directory containing Ansible runtime evidence.",
+    )
+    backup_create_parser.add_argument(
+        "--device",
+        required=True,
+        help="Network device identifier.",
+    )
+    backup_create_parser.add_argument(
+        "--backup-id",
+        help="Optional unique backup identifier.",
+    )
+    backup_create_parser.add_argument(
+        "--backups-root",
+        default="backups/automated",
+        help="Root directory for automated backups.",
+    )
+    backup_create_parser.set_defaults(handler=_run_backup_create)
+
+    backup_verify_parser = backup_subparsers.add_parser(
+        "verify",
+        help="Verify a backup and its SHA-256 manifest.",
+    )
+    backup_verify_parser.add_argument(
+        "--path",
+        required=True,
+        help="Path to the backup directory.",
+    )
+    backup_verify_parser.add_argument(
+        "--backups-root",
+        default="backups/automated",
+        help="Root directory for automated backups.",
+    )
+    backup_verify_parser.set_defaults(handler=_run_backup_verify)
+
+    restore_parser = subparsers.add_parser(
+        "restore",
+        help="Restore verified backups into a sandbox.",
+    )
+
+    restore_subparsers = restore_parser.add_subparsers(
+        dest="restore_action",
+        required=True,
+    )
+
+    restore_sandbox_parser = restore_subparsers.add_parser(
+        "sandbox",
+        help="Restore configuration into an isolated sandbox.",
+    )
+
+    restore_sandbox_parser.add_argument(
+        "--backup",
+        required=True,
+        help="Path to the verified backup directory.",
+    )
+
+    restore_sandbox_parser.add_argument(
+        "--backups-root",
+        default="backups/automated",
+        help="Root directory containing backups.",
+    )
+
+    restore_sandbox_parser.add_argument(
+        "--sandbox-root",
+        default="/tmp/nca-restore",
+        help="Private sandbox directory under the system temp directory.",
+    )
+
+    restore_sandbox_parser.set_defaults(
+        handler=_run_restore_sandbox
+    )
 
     return parser
 
