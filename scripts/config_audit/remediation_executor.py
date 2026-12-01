@@ -1,9 +1,11 @@
 """Fail-closed remediation execution using verified device adapters."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from enum import StrEnum
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 from scripts.config_audit.backup import (
     BackupRepository,
@@ -65,12 +67,21 @@ class ExecutionResult:
     final_sha256: str | None
     error: str | None
     recovery_error: str | None
+    execution_id: str | None = None
+    report_path: str | None = None
+    report_error: str | None = None
 
 
 class RemediationExecutor:
     """Orchestrate approved remediation with verified backup and recovery."""
 
-    def __init__(self, adapter, backup_repository):
+    def __init__(
+        self,
+        adapter,
+        backup_repository,
+        *,
+        report_directory=None,
+    ):
         required_adapter_methods = (
             "get_device_identity",
             "capture_snapshot",
@@ -94,6 +105,66 @@ class RemediationExecutor:
 
         self.adapter = adapter
         self.backup_repository = backup_repository
+        self.report_directory = (
+            Path(report_directory).expanduser()
+            if report_directory is not None
+            else None
+        )
+
+    def _persist_execution_report(
+        self,
+        result,
+        approval,
+        started_at,
+    ):
+        """Persist report without changing execution outcome."""
+
+        if self.report_directory is None:
+            return result
+
+        execution_id = uuid4().hex
+
+        try:
+            finished_at = datetime.now(timezone.utc).isoformat()
+
+            from scripts.config_audit.remediation_execution_report import (
+                build_execution_report,
+                write_execution_report,
+            )
+
+            report = build_execution_report(
+                result,
+                approval,
+                execution_id=execution_id,
+                started_at=started_at,
+                finished_at=finished_at,
+                allow_invalid_approval=True,
+            )
+
+            output_path = (
+                self.report_directory / f"{execution_id}.json"
+            )
+
+            saved_path = write_execution_report(
+                report,
+                output_path,
+            )
+
+            return replace(
+                result,
+                execution_id=execution_id,
+                report_path=str(saved_path),
+            )
+
+        except Exception as exc:
+            return replace(
+                result,
+                execution_id=execution_id,
+                report_error=(
+                    f"{type(exc).__name__}: "
+                    "report generation or persistence failed"
+                ),
+            )
 
     @staticmethod
     def _validate_plan(plan, desired, policy):
@@ -271,6 +342,8 @@ class RemediationExecutor:
         Failures after an action attempt trigger snapshot recovery.
         """
 
+        started_at = datetime.now(timezone.utc).isoformat()
+
         states = [ExecutionState.PENDING]
         backup_record = None
         snapshot = None
@@ -381,7 +454,7 @@ class RemediationExecutor:
 
             states.append(ExecutionState.SUCCESS)
 
-            return self._result(
+            result = self._result(
                 device=device,
                 run_id=run_id,
                 status=ExecutionStatus.SUCCESS,
@@ -391,6 +464,12 @@ class RemediationExecutor:
                 final_sha256=final_sha256,
                 error=None,
                 recovery_error=None,
+            )
+
+            return self._persist_execution_report(
+                result,
+                approval,
+                started_at,
             )
 
         except Exception as exc:
@@ -435,7 +514,7 @@ class RemediationExecutor:
                 states.append(ExecutionState.FAILED)
                 status = ExecutionStatus.FAILED
 
-            return self._result(
+            result = self._result(
                 device=device,
                 run_id=run_id,
                 status=status,
@@ -445,4 +524,10 @@ class RemediationExecutor:
                 final_sha256=final_sha256,
                 error=error,
                 recovery_error=recovery_error,
+            )
+
+            return self._persist_execution_report(
+                result,
+                approval,
+                started_at,
             )

@@ -244,6 +244,7 @@ def build_execution_report(
     execution_id,
     started_at,
     finished_at,
+    allow_invalid_approval=False,
 ):
     """Build a validated execution report without exposing commands."""
 
@@ -253,7 +254,48 @@ def build_execution_report(
     )
 
     result_data = _validate_execution_result(result)
-    approval_data = _validate_approval(approval, result)
+
+    try:
+        approval_data = _validate_approval(approval, result)
+
+        approval_hashes = {
+            "plan_sha256": _validate_hash(
+                approval.plan_sha256,
+                "plan_sha256",
+            ),
+            "desired_sha256": _validate_hash(
+                approval.desired_sha256,
+                "desired_sha256",
+            ),
+            "initial_actual_sha256": _validate_hash(
+                approval.actual_sha256,
+                "actual_sha256",
+            ),
+        }
+
+        approval_data["metadata_status"] = "structurally_valid"
+
+    except (TypeError, ValueError, AttributeError):
+        if not allow_invalid_approval:
+            raise
+
+        approval_data = {
+            "schema_version": None,
+            "approved_by": None,
+            "approved_at": None,
+            "expires_at": None,
+            "metadata_status": (
+                "invalid"
+                if isinstance(approval, RemediationApproval)
+                else "unavailable"
+            ),
+        }
+
+        approval_hashes = {
+            "plan_sha256": None,
+            "desired_sha256": None,
+            "initial_actual_sha256": None,
+        }
 
     started = _parse_timestamp(started_at, "started_at")
     finished = _parse_timestamp(finished_at, "finished_at")
@@ -293,18 +335,7 @@ def build_execution_report(
             "backup_path": result_data["backup_path"],
         },
         "hashes": {
-            "plan_sha256": _validate_hash(
-                approval.plan_sha256,
-                "plan_sha256",
-            ),
-            "desired_sha256": _validate_hash(
-                approval.desired_sha256,
-                "desired_sha256",
-            ),
-            "initial_actual_sha256": _validate_hash(
-                approval.actual_sha256,
-                "actual_sha256",
-            ),
+            **approval_hashes,
             "final_sha256": result_data["final_sha256"],
         },
         "result": {
