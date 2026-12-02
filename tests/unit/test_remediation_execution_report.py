@@ -481,7 +481,101 @@ class TestRemediationExecutionReport(unittest.TestCase):
         self.assertNotIn("NCA_SECRET_123", serialized)
         self.assertIn("[REDACTED", serialized)
 
-    # 21. Deterministic serialization
+    # 21. Extended sensitive error formats
+
+    def test_extended_sensitive_error_formats_are_redacted(self):
+        cases = (
+            (
+                "Failure: password=NCA_PASSWORD_123",
+                "NCA_PASSWORD_123",
+            ),
+            (
+                "Failure: token: NCA_TOKEN_123",
+                "NCA_TOKEN_123",
+            ),
+            (
+                "Failure: api-key=NCA_API_KEY_123",
+                "NCA_API_KEY_123",
+            ),
+            (
+                "Failure: Authorization: Bearer NCA_BEARER_123",
+                "NCA_BEARER_123",
+            ),
+            (
+                "Authentication failed\n"
+                "  tacacs-server host 10.0.0.1 key NCA_TACACS_123",
+                "NCA_TACACS_123",
+            ),
+        )
+
+        for message, secret in cases:
+            with self.subTest(message=message):
+                result = replace(
+                    self.result,
+                    status=ExecutionStatus.FAILED,
+                    state_history=(
+                        ExecutionState.PENDING,
+                        ExecutionState.VALIDATING,
+                        ExecutionState.FAILED,
+                    ),
+                    backup_id=None,
+                    backup_path=None,
+                    applied_actions=0,
+                    final_sha256=None,
+                    error=message,
+                )
+
+                report = self.build_report(result=result)
+                serialized = serialize_execution_report(report)
+
+                self.assertNotIn(secret, serialized)
+                self.assertIn("[REDACTED", serialized)
+
+    # 22. Sensitive recovery error redaction
+
+    def test_sensitive_recovery_error_is_redacted(self):
+        result = replace(
+            self.result,
+            status=ExecutionStatus.ROLLBACK_FAILED,
+            state_history=(
+                ExecutionState.PENDING,
+                ExecutionState.VALIDATING,
+                ExecutionState.SNAPSHOTTING,
+                ExecutionState.BACKING_UP,
+                ExecutionState.EXECUTING,
+                ExecutionState.ROLLBACK_REQUIRED,
+                ExecutionState.ROLLBACK_FAILED,
+            ),
+            applied_actions=1,
+            final_sha256=None,
+            error="Execution failed.",
+            recovery_error=(
+                "Authorization: Bearer NCA_RECOVERY_BEARER_123"
+            ),
+        )
+
+        report = self.build_report(result=result)
+        serialized = serialize_execution_report(report)
+
+        self.assertNotIn("NCA_RECOVERY_BEARER_123", serialized)
+        self.assertIn("[REDACTED", serialized)
+
+    # 23. Serializer rejects extended sensitive content
+
+    def test_serializer_rejects_extended_sensitive_content(self):
+        report = self.build_report()
+
+        report["unexpected"] = (
+            "Authorization: Bearer NCA_SERIALIZER_BEARER_123"
+        )
+
+        with self.assertRaisesRegex(
+            ValueError,
+            "sensitive content",
+        ):
+            serialize_execution_report(report)
+
+    # 24. Deterministic serialization
 
     def test_serialization_is_deterministic(self):
         report = self.build_report()
@@ -498,7 +592,7 @@ class TestRemediationExecutionReport(unittest.TestCase):
             "success",
         )
 
-    # 22. Sensitive content rejected by serializer
+    # 25. Sensitive content rejected by serializer
 
     def test_serializer_rejects_sensitive_content(self):
         report = self.build_report()
@@ -510,7 +604,7 @@ class TestRemediationExecutionReport(unittest.TestCase):
         ):
             serialize_execution_report(report)
 
-    # 23. Existing report is never overwritten
+    # 26. Existing report is never overwritten
 
     def test_existing_report_is_never_overwritten(self):
         report = self.build_report()

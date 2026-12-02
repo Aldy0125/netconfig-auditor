@@ -24,6 +24,18 @@ SCHEMA_VERSION = "1.0"
 
 _HASH_PATTERN = re.compile(r"[0-9a-fA-F]{64}")
 
+
+_SENSITIVE_ERROR_PATTERN = re.compile(
+    "(?:"
+    + RemediationPolicy.SENSITIVE_COMMAND_PATTERN.pattern
+    + r")|"
+    + r"\b(?:password|passwd|secret|token)\b\s*[:=]\s*\S+|"
+    + r"\b(?:api[-_]?key|client[-_]?secret|access[-_]?token|refresh[-_]?token)\b\s*[:=]\s*\S+|"
+    + r"\bauthorization\s*:\s*bearer\s+\S+|"
+    + r"\b(?:tacacs-server|radius-server)\b[^\r\n]*?\bkey\s+\S+",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 _EXPECTED_FINAL_STATE = {
     ExecutionStatus.SUCCESS: ExecutionState.SUCCESS,
     ExecutionStatus.FAILED: ExecutionState.FAILED,
@@ -101,7 +113,7 @@ def _validate_error(value, field):
     if len(value) > 2000:
         value = value[:2000]
 
-    if RemediationPolicy.SENSITIVE_COMMAND_PATTERN.search(value):
+    if _SENSITIVE_ERROR_PATTERN.search(value):
         return "[REDACTED: potentially sensitive error content]"
 
     return value
@@ -365,7 +377,7 @@ def serialize_execution_report(report):
         allow_nan=False,
     ) + "\n"
 
-    if RemediationPolicy.SENSITIVE_COMMAND_PATTERN.search(content):
+    if _SENSITIVE_ERROR_PATTERN.search(content):
         raise ValueError(
             "Execution report contains potentially sensitive content."
         )
