@@ -40,6 +40,12 @@ from scripts.config_audit.remediation_approval import (
     write_approval,
 )
 
+from scripts.config_audit.remediation_adapter import MockFRRAdapter
+from scripts.config_audit.remediation_executor import (
+    ExecutionStatus,
+    RemediationExecutor,
+)
+
 
 def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
@@ -643,6 +649,104 @@ def _run_approval_verify(args) -> int:
     return 0
 
 
+def _run_remediation_execute(args) -> int:
+    desired, actual, plan, run_id = _build_approval_plan(args)
+
+    print("========== REMEDIATION EXECUTION ==========")
+    print("Device:", args.device)
+    print("Run ID:", run_id)
+    print("Plan status:", plan.status.value.upper())
+
+    if plan.status != RemediationPlanStatus.READY:
+        print("\n[REJECTED] Only READY remediation plans can be executed.")
+        return 1
+
+    if not plan.requires_approval:
+        print("\n[REJECTED] Explicit approval is required.")
+        return 1
+
+    approval = load_approval(args.approval)
+
+    policy = RemediationPolicy(
+        allowed_add_commands=frozenset(args.allow_add),
+        allowed_remove_commands=frozenset(args.allow_remove),
+    )
+
+    running_config = Path(actual.source_path).read_text(
+        encoding="utf-8"
+    )
+
+    adapter = MockFRRAdapter(
+        args.device,
+        running_config,
+    )
+
+    backup_repository = BackupRepository(args.backup_root)
+
+    executor = RemediationExecutor(
+        adapter,
+        backup_repository,
+        report_directory=args.report_dir,
+    )
+
+    result = executor.execute(
+        plan,
+        desired.normalized,
+        policy,
+        approval,
+        device=args.device,
+        run_id=run_id,
+    )
+
+    print("Status:", result.status.value.upper())
+    print("Applied actions:", result.applied_actions)
+
+    if result.backup_id is not None:
+        print("Backup ID:", result.backup_id)
+        print("Backup path:", result.backup_path)
+
+    if result.final_sha256 is not None:
+        print("Final SHA256:", result.final_sha256)
+
+    if result.execution_id is not None:
+        print("Execution ID:", result.execution_id)
+
+    if result.report_path is not None:
+        print("Execution report:", result.report_path)
+
+    if result.status == ExecutionStatus.SUCCESS:
+        if result.report_error is not None:
+            print(
+                "\n[WARNING] Remediation succeeded, "
+                "but execution report could not be saved."
+            )
+            return 1
+
+        print(
+            "\n[PASS] Remediation completed and compliance verified."
+        )
+        return 0
+
+    if result.report_error is not None:
+        print("[WARNING] Execution report persistence failed.")
+
+    if result.status == ExecutionStatus.ROLLED_BACK:
+        print(
+            "\n[ROLLED BACK] Original configuration "
+            "restored and verified."
+        )
+        return 1
+
+    if result.status == ExecutionStatus.ROLLBACK_FAILED:
+        print(
+            "\n[CRITICAL] Automatic rollback could not be verified."
+        )
+        return 1
+
+    print("\n[FAILED] Remediation execution did not complete.")
+    return 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="netconfig-auditor",
@@ -822,7 +926,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     remediation_parser = subparsers.add_parser(
         "remediation",
-        help="Generate policy-checked remediation plans.",
+        help="Plan and execute policy-checked remediation changes.",
     )
 
     remediation_subparsers = remediation_parser.add_subparsers(
@@ -879,6 +983,68 @@ def build_parser() -> argparse.ArgumentParser:
 
     remediation_plan_parser.set_defaults(
         handler=_run_remediation_plan
+    )
+
+    remediation_execute_parser = remediation_subparsers.add_parser(
+        "execute",
+        help="Execute an approved remediation plan using mock mode.",
+    )
+
+    _add_input_arguments(remediation_execute_parser)
+
+    remediation_execute_parser.add_argument(
+        "--device",
+        required=True,
+        help="Network device identifier.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--run-id",
+        required=True,
+        help="Unique remediation run identifier.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--approval",
+        required=True,
+        help="Path to the approved remediation JSON file.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--backup-root",
+        required=True,
+        help="Root directory for verified configuration backups.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--report-dir",
+        required=True,
+        help="Existing directory for execution reports.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--allow-add",
+        action="append",
+        default=[],
+        help="Exact command allowed for ADD. Repeat as needed.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--allow-remove",
+        action="append",
+        default=[],
+        help="Exact command allowed for REMOVE. Repeat as needed.",
+    )
+
+    remediation_execute_parser.add_argument(
+        "--mock",
+        action="store_true",
+        required=True,
+        help="Required explicit confirmation to use MockFRRAdapter.",
+    )
+
+    remediation_execute_parser.set_defaults(
+        handler=_run_remediation_execute
     )
 
     approval_parser = subparsers.add_parser(
