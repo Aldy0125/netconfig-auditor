@@ -312,5 +312,135 @@ class TestExecutionReportIntegration(unittest.TestCase):
         )
 
 
+
+    # 7. UUID generation failure must not trigger rollback.
+
+    def test_uuid_failure_preserves_success(self):
+        with patch(
+            "scripts.config_audit.remediation_executor.uuid4",
+            side_effect=OSError("UUID unavailable"),
+        ):
+            result = self.execute()
+
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertIsNone(result.report_path)
+        self.assertIsNotNone(result.report_error)
+
+        actual = normalize_frr_config(
+            self.adapter.get_running_config(),
+            evidence=True,
+        )
+        self.assertEqual(actual, self.desired)
+
+    # 8. Start timestamp failure must not stop remediation.
+
+    def test_start_timestamp_failure_preserves_success(self):
+        with patch(
+            "scripts.config_audit.remediation_executor.datetime"
+        ) as clock:
+            clock.now.side_effect = OSError("Clock unavailable")
+            result = self.execute()
+
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertIsNone(result.report_path)
+        self.assertIsNotNone(result.report_error)
+
+        actual = normalize_frr_config(
+            self.adapter.get_running_config(),
+            evidence=True,
+        )
+        self.assertEqual(actual, self.desired)
+
+    # 9. FAILED status survives report persistence failure.
+
+    def test_failed_status_survives_report_failure(self):
+        missing = self.root / "missing-failed-reports"
+        self.executor = self.make_executor(
+            report_directory=missing,
+        )
+
+        invalid = replace(self.approval, device="R2")
+        result = self.execute(approval=invalid)
+
+        self.assertEqual(result.status, ExecutionStatus.FAILED)
+        self.assertIsNotNone(result.report_error)
+        self.assertIsNone(result.report_path)
+        self.assertEqual(result.applied_actions, 0)
+
+    # 10. ROLLED_BACK status survives report persistence failure.
+
+    def test_rolled_back_status_survives_report_failure(self):
+        self.adapter = MockFRRAdapter(
+            "R1",
+            INITIAL_CONFIG,
+            fail_on_action_number=2,
+        )
+        self.executor = self.make_executor(
+            report_directory=self.root / "missing-rollback-reports",
+        )
+
+        result = self.execute()
+
+        self.assertEqual(
+            result.status,
+            ExecutionStatus.ROLLED_BACK,
+        )
+        self.assertIsNotNone(result.report_error)
+        self.assertIsNone(result.report_path)
+
+    # 11. ROLLBACK_FAILED status survives report persistence failure.
+
+    def test_rollback_failed_status_survives_report_failure(self):
+        self.adapter = MockFRRAdapter(
+            "R1",
+            INITIAL_CONFIG,
+            fail_on_action_number=2,
+            fail_restore=True,
+        )
+        self.executor = self.make_executor(
+            report_directory=self.root / "missing-rollback-failed-reports",
+        )
+
+        result = self.execute()
+
+        self.assertEqual(
+            result.status,
+            ExecutionStatus.ROLLBACK_FAILED,
+        )
+        self.assertIsNotNone(result.report_error)
+        self.assertIsNone(result.report_path)
+        self.assertIsNotNone(result.recovery_error)
+
+    # 12. Missing approval is explicitly recorded as unavailable.
+
+    def test_unavailable_approval_metadata_is_recorded(self):
+        result = self.executor.execute(
+            self.plan,
+            self.desired,
+            self.policy,
+            None,
+            device="R1",
+            run_id="EXEC-INTEGRATION-001",
+        )
+
+        self.assertEqual(result.status, ExecutionStatus.FAILED)
+
+        report = self.load_report(result)
+
+        self.assertEqual(
+            report["approval"]["metadata_status"],
+            "unavailable",
+        )
+
+        self.assertIsNone(report["hashes"]["plan_sha256"])
+        self.assertIsNone(report["hashes"]["desired_sha256"])
+        self.assertIsNone(report["hashes"]["initial_actual_sha256"])
+
+        self.assertEqual(
+            report["result"]["status"],
+            "failed",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

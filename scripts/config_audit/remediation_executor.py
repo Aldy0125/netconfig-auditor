@@ -116,15 +116,23 @@ class RemediationExecutor:
         result,
         approval,
         started_at,
+        report_start_error=None,
     ):
         """Persist report without changing execution outcome."""
 
         if self.report_directory is None:
             return result
 
-        execution_id = uuid4().hex
+        if report_start_error is not None:
+            return replace(
+                result,
+                report_error=report_start_error,
+            )
+
+        execution_id = None
 
         try:
+            execution_id = uuid4().hex
             finished_at = datetime.now(timezone.utc).isoformat()
 
             from scripts.config_audit.remediation_execution_report import (
@@ -342,7 +350,17 @@ class RemediationExecutor:
         Failures after an action attempt trigger snapshot recovery.
         """
 
-        started_at = datetime.now(timezone.utc).isoformat()
+        started_at = None
+        report_start_error = None
+
+        if self.report_directory is not None:
+            try:
+                started_at = datetime.now(timezone.utc).isoformat()
+            except Exception as exc:
+                report_start_error = (
+                    f"{type(exc).__name__}: "
+                    "report start timestamp unavailable"
+                )
 
         states = [ExecutionState.PENDING]
         backup_record = None
@@ -470,6 +488,7 @@ class RemediationExecutor:
                 result,
                 approval,
                 started_at,
+                report_start_error=report_start_error,
             )
 
         except Exception as exc:
@@ -530,4 +549,5 @@ class RemediationExecutor:
                 result,
                 approval,
                 started_at,
+                report_start_error=report_start_error,
             )
