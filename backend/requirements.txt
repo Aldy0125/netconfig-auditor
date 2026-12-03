@@ -1,0 +1,10 @@
+# NetConfig Auditor Backend Dependencies
+# Verified with Python 3.12.3
+
+# Runtime dependencies
+fastapi==0.165.0
+uvicorn==0.55.0
+pydantic==2.14.4
+
+# Test client dependency
+httpx2==2.17.0
