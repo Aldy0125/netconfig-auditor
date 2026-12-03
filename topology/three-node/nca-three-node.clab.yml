@@ -1,0 +1,35 @@
+name: nca-three-node
+
+topology:
+  nodes:
+    H1:
+      kind: linux
+      image: nca-network-host:1.0
+
+    R1:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+    R2:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+    R3:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+    H2:
+      kind: linux
+      image: nca-network-host:1.0
+
+  links:
+    - endpoints: ["H1:eth1", "R1:eth1"]
+    - endpoints: ["R1:eth2", "R2:eth1"]
+    - endpoints: ["R2:eth2", "R3:eth1"]
+    - endpoints: ["R3:eth2", "H2:eth1"]
