@@ -1,0 +1,54 @@
+export interface DashboardSummary {
+  total_audits: number
+  status_counts: {
+    compliant: number
+    drift: number
+    invalid: number
+  }
+  average_compliance_score_percent: number | null
+  devices_with_history: number
+  latest_audit_at: string | null
+}
+
+export interface AuditHistoryItem {
+  report_path: string
+  schema_version: string
+  run_id: string
+  device: string
+  generated_at: string
+  evidence_source: string
+  status: 'compliant' | 'drift' | 'invalid'
+  compliance_score_percent: number
+  desired_entries: number
+  actual_entries: number
+  exact_matches: number
+  total_changes: number
+  added: number
+  removed: number
+  modified: number
+  desired_sha256: string
+  actual_sha256: string
+  evidence_raw_sha256: string | null
+  evidence_size_bytes: number | null
+}
+
+export interface AuditListResponse {
+  items: AuditHistoryItem[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface DeviceSummary {
+  name: string
+  device_type: string
+  management_ip: string
+  router_id: string
+  connection_status: string
+  data_source: string
+}
+
+export interface DeviceListResponse {
+  items: DeviceSummary[]
+  total: number
+}
