@@ -1,0 +1,965 @@
+# NetConfig Auditor
+
+### Network Automation & Infrastructure as Code
+
+**Project 4: Network Automation and Infrastructure as Code**
+
+NetConfig Auditor is a network configuration automation and auditing platform designed to manage, validate, monitor configuration consistency, and maintain network infrastructure through an Infrastructure as Code (IaC) approach.
+
+The project combines Python-based automation, Ansible, FRRouting, Containerlab, FastAPI, and React to provide a structured workflow for network configuration management, compliance auditing, backup and restoration, automated testing, and version control.
+
+The platform is developed as an academic engineering project with an emphasis on reproducibility, configuration integrity, automation safety, and evidence-based network validation.
+
+---
+
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Project Objectives](#project-objectives)
+- [Key Features](#key-features)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Network Topology](#network-topology)
+- [Repository Structure](#repository-structure)
+- [System Requirements](#system-requirements)
+- [Installation and Setup](#installation-and-setup)
+- [Running the Application](#running-the-application)
+- [API Documentation](#api-documentation)
+- [Core Automation Engine](#core-automation-engine)
+- [Backup and Restoration](#backup-and-restoration)
+- [Testing](#testing)
+- [Security Considerations](#security-considerations)
+- [Current Development Status](#current-development-status)
+- [Development Roadmap](#development-roadmap)
+
+---
+
+## Project Overview
+
+Network infrastructure requires consistent configuration, reliable validation, and controlled change management.
+
+Manual configuration increases the risk of human error, configuration drift, inconsistent device settings, and difficult recovery procedures.
+
+NetConfig Auditor addresses these challenges through an integrated network automation and auditing workflow.
+
+The system uses a desired-state approach to compare intended network configurations against actual configuration evidence collected from network devices.
+
+The auditing process includes:
+
+1. Define the desired network configuration.
+2. Execute network automation.
+3. Collect running configuration evidence.
+4. Normalize configuration data.
+5. Generate canonical SHA-256 hashes.
+6. Compare desired and actual configurations.
+7. Detect configuration drift.
+8. Evaluate compliance.
+9. Generate audit reports.
+10. Store historical evidence.
+
+The project focuses on network automation and Infrastructure as Code rather than general-purpose network monitoring.
+
+## Project Objectives
+
+The primary objectives are:
+
+- Automate network device configuration.
+- Implement Infrastructure as Code.
+- Validate network configuration consistency.
+- Detect unauthorized configuration changes.
+- Generate auditable configuration reports.
+- Implement secure configuration backup and restoration.
+- Perform automated network testing.
+- Maintain configuration changes through version control.
+
+## Key Features
+
+The project covers six major areas.
+
+### 1. Automated Configuration
+
+Automates network configuration tasks using Python and Ansible.
+
+Capabilities include:
+
+- Automated device access through SSH.
+- FRRouting configuration verification.
+- Running configuration collection.
+- Evidence collection.
+- Backup collection.
+- Controlled automation workflows.
+
+### 2. Infrastructure as Code
+
+Defines network infrastructure through declarative configuration files.
+
+Components include:
+
+- Containerlab topology definitions.
+- Device inventory.
+- Ansible inventory.
+- Network configuration templates.
+- Desired-state configuration.
+
+### 3. Configuration Validation
+
+Validates actual network configurations against the desired state.
+
+Core capabilities:
+
+- Configuration normalization.
+- Canonical SHA-256 hashing.
+- Configuration comparison.
+- Configuration diff generation.
+- Drift detection.
+- Compliance evaluation.
+- JSON audit report generation.
+- Audit history management.
+
+### 4. Backup and Restoration
+
+Provides secure configuration backup and recovery capabilities.
+
+Implemented components:
+
+- Filesystem backup.
+- Combined filesystem and runtime backup.
+- Backup manifest generation.
+- SHA-256 checksum generation.
+- Backup integrity verification.
+- Sandbox configuration restoration.
+- Protection against accidental backup overwrites.
+
+### 5. Automated Testing
+
+Supports automated testing of network configuration and infrastructure behavior.
+
+Testing areas include:
+
+- Configuration consistency.
+- Configuration validation.
+- Drift detection.
+- Backup integrity.
+- Restoration validation.
+- Network performance evaluation.
+- Failure and recovery scenarios.
+
+### 6. Version Control
+
+Uses Git and GitHub to manage project source code, network configuration definitions, and implementation history.
+
+Capabilities include:
+
+- Repository management.
+- Commit history.
+- Change tracking.
+- Configuration versioning.
+- Source code collaboration.
+
+---
+
+## System Architecture
+
+NetConfig Auditor uses a modular architecture consisting of a frontend, backend, automation engine, network infrastructure, and version control.
+
+### High-Level Architecture
+
+```mermaid
+flowchart TB
+    USER["Project Team / User"]
+
+    subgraph FRONTEND["Frontend Layer"]
+        REACT["React 19"]
+        VITE["Vite"]
+        CHART["Recharts"]
+    end
+
+    subgraph BACKEND["Backend Layer"]
+        API["FastAPI REST API"]
+        PYDANTIC["Pydantic Validation"]
+        SERVICE["API Services"]
+    end
+
+    subgraph ENGINE["Core Automation Engine"]
+        NORMALIZER["Configuration Normalizer"]
+        HASH["Canonical SHA-256"]
+        DIFF["Configuration Diff"]
+        DRIFT["Drift Detection"]
+        COMPLIANCE["Compliance Engine"]
+        REPORT["Audit Report Generator"]
+        BACKUP["Backup Engine"]
+        RESTORE["Restoration Engine"]
+    end
+
+    subgraph NETWORK["Network Automation"]
+        ANSIBLE["Ansible"]
+        SSH["SSH"]
+        FRR["FRRouting Routers"]
+        LAB["Containerlab"]
+    end
+
+    subgraph STORAGE["Data and Evidence"]
+        REPORTS["Audit Reports"]
+        BACKUPS["Backup Repository"]
+        RAW["Raw Network Evidence"]
+        MANIFEST["Device Manifest"]
+    end
+
+    GIT["Git / GitHub"]
+
+    USER --> REACT
+    REACT --> VITE
+    VITE --> API
+    API --> PYDANTIC
+    PYDANTIC --> SERVICE
+    SERVICE --> REPORTS
+    SERVICE --> MANIFEST
+
+    ANSIBLE --> SSH
+    SSH --> FRR
+    LAB --> FRR
+
+    FRR --> RAW
+    RAW --> NORMALIZER
+    NORMALIZER --> HASH
+    HASH --> DIFF
+    DIFF --> DRIFT
+    DRIFT --> COMPLIANCE
+    COMPLIANCE --> REPORT
+    REPORT --> REPORTS
+
+    BACKUP --> BACKUPS
+    BACKUPS --> RESTORE
+
+    GIT --> USER
+```
+
+The diagram represents the logical project architecture. Not every component is currently connected through the REST API.
+
+### Configuration Audit Workflow
+
+```mermaid
+flowchart TD
+    A["Desired Configuration"] --> B["Python / Ansible Automation"]
+    B --> C["FRRouting Devices"]
+    C --> D["Collect Running Configuration"]
+    D --> E["Normalize Configuration"]
+    E --> F["Generate SHA-256 Hash"]
+    F --> G["Compare Desired and Actual State"]
+    G --> H["Detect Configuration Drift"]
+    H --> I["Evaluate Compliance"]
+    I --> J["Generate Audit Report"]
+    J --> K["Store Audit History"]
+    K --> L["FastAPI"]
+    L --> M["React Dashboard"]
+```
+
+---
+
+## Technology Stack
+
+### Frontend
+
+| Technology | Version |
+|---|---|
+| React | 19.3.1 |
+| React DOM | 19.3.1 |
+| TypeScript | 6.0.3 |
+| Vite | 8.4.1 |
+| Node.js | 26.14.0 |
+| NPM | 11.21.3 |
+| Tailwind CSS | 4.3.5 |
+| Recharts | 3.11.3 |
+| Lucide React | 1.87.0 |
+| React Router DOM | 7.18.7 |
+
+### Backend
+
+| Technology | Version |
+|---|---|
+| Python | 3.12.3 |
+| FastAPI | 0.165.0 |
+| Uvicorn | 0.55.0 |
+| Pydantic | 2.14.4 |
+| HTTPX2 | 2.17.0 |
+
+### Network Automation and Infrastructure
+
+| Technology | Version |
+|---|---|
+| Ubuntu WSL2 | 24.04 |
+| Docker Engine | 29.10.1 |
+| Ansible Core | 2.21.6 |
+| FRRouting | 10.7.1 |
+| PyYAML | 6.0.4 |
+| Containerlab | Used for network topology deployment |
+| iPerf3 | 3.17.1 |
+
+### Version Control
+
+- Git
+- GitHub
+
+---
+
+## Network Topology
+
+The primary laboratory topology consists of three FRRouting routers and two Linux hosts.
+
+```mermaid
+flowchart LR
+    H1["H1<br/>Linux Host"] --- R1["R1<br/>FRRouting"]
+    R1 --- R2["R2<br/>FRRouting"]
+    R2 --- R3["R3<br/>FRRouting"]
+    R3 --- H2["H2<br/>Linux Host"]
+```
+
+### Network Devices
+
+| Device | Type | Management IP |
+|---|---|---|
+| H1 | Linux Host | 172.20.20.3 |
+| R1 | FRRouting | 172.20.20.5 |
+| R2 | FRRouting | 172.20.20.6 |
+| R3 | FRRouting | 172.20.20.7 |
+| H2 | Linux Host | 172.20.20.4 |
+
+### Data-Plane Addressing
+
+| Router | Interface | IPv4 Address |
+|---|---|---|
+| R1 | eth1 | 10.10.1.1/24 |
+| R1 | eth2 | 10.10.12.1/30 |
+| R1 | lo | 10.255.0.1/32 |
+| R2 | eth1 | 10.10.12.2/30 |
+| R2 | eth2 | 10.10.23.1/30 |
+| R2 | lo | 10.255.0.2/32 |
+| R3 | eth1 | 10.10.23.2/30 |
+| R3 | eth2 | 10.10.3.1/24 |
+| R3 | lo | 10.255.0.3/32 |
+
+### Routing Protocol
+
+The routers use OSPF with Area 0.
+
+Expected adjacencies:
+
+- R1 to R2.
+- R2 to R3.
+
+The target routing workflow includes:
+
+- OSPF neighbor verification.
+- OSPF route verification.
+- End-to-end connectivity testing.
+- Traceroute testing.
+- Network performance testing.
+
+**Runtime note:** The declared topology and the operational network state are different. The latest recorded runtime inspection found missing data-plane interfaces and empty OSPF neighbor tables. Full three-router connectivity must be verified before claiming the topology is operational.
+
+---
+
+## Repository Structure
+
+```text
+netconfig-auditor/
+|
+|-- ansible/
+|   |-- inventory/
+|   |-- playbooks/
+|       |-- verify_frr.yml
+|       |-- collect_frr_evidence.yml
+|       |-- collect_frr_backup.yml
+|
+|-- backend/
+|   |-- app/
+|   |   |-- main.py
+|   |-- config/
+|   |   |-- devices.json
+|   |-- tests/
+|   |-- requirements.txt
+|
+|-- backups/
+|   |-- automated/
+|   |-- smoke-test/
+|
+|-- configs/
+|
+|-- data/
+|   |-- raw/
+|
+|-- frontend/
+|   |-- public/
+|   |-- src/
+|   |   |-- components/
+|   |   |-- hooks/
+|   |   |-- layouts/
+|   |   |-- pages/
+|   |   |-- services/
+|   |   |-- types/
+|   |-- package.json
+|   |-- package-lock.json
+|
+|-- reports/
+|
+|-- scripts/
+|   |-- config_audit/
+|
+|-- tests/
+|   |-- unit/
+|
+|-- topology/
+|   |-- smoke-test/
+|   |-- three-node/
+|
+|-- .gitignore
+|-- ansible.cfg.example
+```
+
+---
+
+## System Requirements
+
+The primary development environment uses:
+
+- Windows 11.
+- Ubuntu 24.04 through WSL2.
+- Python 3.12.3.
+- Node.js 26.14.0 through NVM.
+- NPM 11.21.3.
+- Docker Engine 29.10.1.
+- Ansible Core 2.21.6.
+- FRRouting 10.7.1.
+- Containerlab.
+- Visual Studio Code.
+
+The FRRouting container image used by the project is:
+
+```text
+quay.io/frrouting/frr:containerlab-10.7.1
+```
+
+---
+
+## Installation and Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Aldy0125/netconfig-auditor.git
+
+cd netconfig-auditor
+```
+
+### 2. Prepare the Backend Environment
+
+Create the backend virtual environment:
+
+```bash
+mkdir -p ~/.venvs
+
+python3 -m venv ~/.venvs/netconfig-api
+```
+
+Install backend dependencies:
+
+```bash
+~/.venvs/netconfig-api/bin/python -m pip install -r backend/requirements.txt
+```
+
+### 3. Prepare the Frontend Environment
+
+Activate NVM:
+
+```bash
+source "$HOME/.nvm/nvm.sh"
+
+nvm use 26.14.0
+
+hash -r
+```
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm ci
+```
+
+Return to the project root:
+
+```bash
+cd ..
+```
+
+### 4. Network Infrastructure
+
+The project uses Docker and Containerlab to manage FRRouting containers.
+
+The topology definition is located at:
+
+```text
+topology/three-node/nca-three-node.clab.yml
+```
+
+Network automation configurations are located in:
+
+```text
+ansible/
+configs/
+topology/
+```
+
+Inspect the existing Docker and Containerlab state before deploying or changing the topology.
+
+Do not destroy existing containers or remove Docker resources without reviewing their current state.
+
+---
+
+## Running the Application
+
+The backend and frontend run independently.
+
+### 1. Start the FastAPI Backend
+
+From the repository root:
+
+```bash
+~/.venvs/netconfig-api/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Backend address:
+
+```text
+http://127.0.0.1:8000
+```
+
+Interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 2. Start the React Frontend
+
+Open a second WSL terminal.
+
+Activate NVM:
+
+```bash
+source "$HOME/.nvm/nvm.sh"
+
+nvm use 26.14.0
+
+hash -r
+```
+
+Navigate to the frontend:
+
+```bash
+cd /home/aldy_putra_manurung/netconfig-auditor/frontend
+```
+
+Start Vite:
+
+```bash
+npm run dev
+```
+
+Frontend address:
+
+```text
+http://localhost:5173/
+```
+
+### 3. Application Integration
+
+Vite proxies API requests to FastAPI.
+
+| Request Path | Backend Target |
+|---|---|
+| `/api` | `http://127.0.0.1:8000` |
+| `/health` | `http://127.0.0.1:8000` |
+
+---
+
+## API Documentation
+
+The current FastAPI MVP exposes six endpoints.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | API health check |
+| GET | `/api/v1/dashboard/summary` | Dashboard audit summary |
+| GET | `/api/v1/audits` | Audit history with filters and pagination |
+| GET | `/api/v1/audits/{device}/{run_id}` | Detailed audit report |
+| GET | `/api/v1/devices` | Declared device inventory |
+| GET | `/api/v1/devices/{device}` | Device configuration details |
+
+### Dashboard Summary
+
+Example:
+
+```http
+GET /api/v1/dashboard/summary
+```
+
+Response fields:
+
+- `total_audits`
+- `status_counts`
+- `average_compliance_score_percent`
+- `devices_with_history`
+- `latest_audit_at`
+
+### Audit History
+
+Example:
+
+```http
+GET /api/v1/audits?limit=5&offset=0
+```
+
+Supported filters:
+
+- Device.
+- Audit status.
+- Pagination.
+- Limit and offset.
+
+### Device Inventory
+
+Example:
+
+```http
+GET /api/v1/devices
+```
+
+Device information includes:
+
+- Device name.
+- Device type.
+- Management IP.
+- Router ID.
+- Network interfaces.
+- OSPF configuration.
+- Connection status.
+- Data source.
+
+The current device API uses declared manifest information. It does not yet provide live device connectivity status.
+
+**Note:** Backup, automated testing, and Git repository API endpoints are not yet implemented in the current backend MVP.
+
+---
+
+## Core Automation Engine
+
+The Core Engine is implemented in Python.
+
+Its major components include:
+
+| Component | Responsibility |
+|---|---|
+| Configuration Normalizer | Normalize network configuration |
+| Canonical Hashing | Generate SHA-256 fingerprints |
+| Configuration Diff | Identify configuration differences |
+| Drift Detection | Detect configuration drift |
+| Compliance Engine | Evaluate configuration compliance |
+| Audit Report Generator | Generate JSON audit reports |
+| Audit History Repository | Maintain audit records |
+| Backup Engine | Create and verify backups |
+| Restoration Engine | Restore configuration into a sandbox |
+| Approved Remediation | Support controlled configuration remediation |
+| Execution Report | Record automation execution results |
+| Configuration Validation | Validate configuration inputs |
+
+The Core Engine is designed to preserve configuration integrity and provide reproducible audit evidence.
+
+---
+
+## Backup and Restoration
+
+The project implements a secure filesystem backup repository.
+
+### Backup Types
+
+**Filesystem Backup**
+
+Stores:
+
+- `config/daemons`
+- `config/frr.conf`
+- `config/vtysh.conf`
+
+**Filesystem + Runtime Backup**
+
+Stores filesystem configuration and runtime evidence:
+
+- `config/daemons`
+- `config/frr.conf`
+- `config/vtysh.conf`
+- `runtime/running-config.txt`
+- `runtime/version.txt`
+
+### Backup Integrity
+
+Each automated backup contains:
+
+```text
+backup-id/
+|
+|-- config/
+|-- runtime/
+|-- manifest.json
+|-- SHA256SUMS
+```
+
+The integrity verification process checks:
+
+1. Manifest structure.
+2. Backup metadata.
+3. File existence.
+4. File size.
+5. SHA-256 hashes.
+6. Checksum manifest consistency.
+7. Unexpected files.
+8. Symbolic links and unsafe paths.
+
+### Restoration
+
+The restoration engine supports verified configuration restoration into a new sandbox directory.
+
+It protects the original backup repository and prevents accidental overwrites.
+
+Sandbox restoration must be distinguished from restoration directly to an active router.
+
+Live router restoration requires separate execution and recovery verification.
+
+---
+
+## Testing
+
+The project uses Python unittest for automated testing.
+
+### Core Engine Tests
+
+The latest recorded test result:
+
+```text
+Ran 334 tests
+OK
+```
+
+### Backend Tests
+
+The latest recorded test result:
+
+```text
+Ran 21 tests
+OK
+```
+
+### Backend Test Command
+
+```bash
+~/.venvs/netconfig-api/bin/python -m unittest discover -s backend/tests -p 'test_*.py' -v
+```
+
+### Core Engine Test Command
+
+```bash
+~/.venvs/netconfig-test/bin/python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+### Python Compilation
+
+```bash
+~/.venvs/netconfig-test/bin/python -m compileall -q scripts tests
+```
+
+### Frontend Lint
+
+From the frontend directory:
+
+```bash
+npm run lint
+```
+
+### Frontend Production Build
+
+```bash
+npm run build
+```
+
+The recorded frontend lint and production build results are PASS.
+
+Test results should be rerun after source code changes before being reported as current.
+
+---
+
+## Security Considerations
+
+NetConfig Auditor follows several security principles.
+
+- Do not commit SSH private keys.
+- Do not expose credentials or API keys.
+- Do not commit local environment secrets.
+- Protect backup files and their integrity metadata.
+- Reject unsafe backup paths and symbolic links.
+- Prevent existing backup overwrites.
+- Verify backup integrity before restoration.
+- Require approval before controlled remediation.
+- Preserve original configuration evidence.
+- Do not treat declared devices as connected devices.
+
+The current MVP does not yet implement role-based authentication or authorization.
+
+Authentication and access control remain future development requirements.
+
+---
+
+## Current Development Status
+
+**Last documented update: December 3, 2026**
+
+The following table describes the latest recorded implementation state.
+
+| Component | Status |
+|---|---|
+| Core Engine | Implemented |
+| Configuration Normalization | Implemented |
+| Canonical SHA-256 | Implemented |
+| Configuration Diff | Implemented |
+| Drift Detection | Implemented |
+| Compliance Engine | Implemented |
+| Audit Report Generator | Implemented |
+| Audit History | Implemented |
+| Backup Engine | Implemented |
+| Backup Integrity Verification | Verified |
+| Sandbox Restoration Engine | Implemented |
+| FastAPI Backend MVP | Implemented |
+| React Overview Dashboard | Implemented |
+| Frontend API Integration | Verified |
+| Ansible Playbooks | Available |
+| Three-Node Data Plane | Recovery Required |
+| Multi-Node Automation | Not Yet Verified End-to-End |
+| Live Device Connectivity | Not Yet Implemented |
+| Backup REST API | Not Yet Implemented |
+| Automated Testing Dashboard | Not Yet Implemented |
+| Git Integration API | Not Yet Implemented |
+| Live Network Performance Dashboard | Not Yet Implemented |
+
+### Latest Recorded Audit Snapshot
+
+The backend previously returned:
+
+| Metric | Value |
+|---|---:|
+| Total Audits | 13 |
+| Compliant | 10 |
+| Drift | 3 |
+| Invalid | 0 |
+| Average Compliance Score | 93.41% |
+| Devices with Audit History | 1 |
+
+These values represent the recorded audit history at the last verified snapshot, not live network status.
+
+### Latest Backup Verification
+
+Two automated R1 backups passed integrity verification:
+
+| Backup | Verified Files | Result |
+|---|---:|---|
+| R1-FS-20261130-001 | 3 | PASS |
+| R1-FULL-20261130-001 | 5 | PASS |
+
+This verifies backup integrity. It does not establish successful live router restoration.
+
+---
+
+## Development Roadmap
+
+The next development stages are:
+
+### Phase 1: Dashboard Refinement
+
+- Improve Overview Dashboard layout.
+- Improve network topology visualization.
+- Add Version Control Summary.
+- Add Automated Testing Summary.
+- Add Backup & Restoration Summary.
+- Improve loading and error states.
+
+### Phase 2: Backend Expansion
+
+- Backup inventory API.
+- Backup integrity API.
+- Live device connectivity API.
+- Network topology runtime API.
+- Automation execution API.
+- Approval workflow API.
+- Testing execution API.
+- Git repository information API.
+
+### Phase 3: Network Recovery
+
+- Recover the three-router data plane.
+- Verify network interfaces.
+- Verify IP addressing.
+- Establish OSPF adjacencies.
+- Verify routing tables.
+- Test H1-to-H2 connectivity.
+- Run traceroute and iPerf3.
+
+### Phase 4: Automated Experiments
+
+- Normal operation testing.
+- High traffic load testing.
+- Configuration drift testing.
+- Network failure testing.
+- Backup and restoration testing.
+- Recovery time measurement.
+- Packet capture and Wireshark analysis.
+
+### Phase 5: Final Integration
+
+- Complete workspace implementation.
+- Complete frontend and backend integration.
+- Verify multi-node automation.
+- Complete backup and restoration verification.
+- Perform regression testing.
+- Prepare technical documentation.
+- Prepare academic demonstration.
+
+---
+
+## Project Scope
+
+NetConfig Auditor is developed specifically for:
+
+**Project 4: Network Automation and Infrastructure as Code**
+
+Its primary focus remains:
+
+- Automated Configuration.
+- Infrastructure as Code.
+- Configuration Validation.
+- Backup and Restoration.
+- Automated Testing.
+- Version Control.
+
+All future development should remain aligned with these six areas.
+
+---
+
+<p align="center">
+  <strong>NETCONFIG AUDITOR</strong><br/>
+  Network Automation & Infrastructure as Code
+  <br/><br/>
+  Build. Automate. Validate. Restore. Test. Track.
+</p>
