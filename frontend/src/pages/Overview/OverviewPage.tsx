@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   Boxes,
   CheckCircle2,
@@ -10,15 +9,11 @@ import {
   FileText,
   GitBranch,
   Layers3,
-  Link2,
-  Monitor,
-  Network,
   RefreshCw,
   Router,
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import {
   Cell,
   Pie,
@@ -27,6 +22,9 @@ import {
   Tooltip,
 } from 'recharts'
 import { Link } from 'react-router-dom'
+
+import MetricCards from '../../components/dashboard/MetricCards'
+import NetworkTopology from '../../components/dashboard/NetworkTopology'
 
 import {
   getAudits,
@@ -57,42 +55,6 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Unknown API error'
 }
 
-type MetricProps = {
-  label: string
-  value: string | number
-  description: string
-  icon: LucideIcon
-  tone: string
-}
-
-function MetricCard({
-  label,
-  value,
-  description,
-  icon: Icon,
-  tone,
-}: MetricProps) {
-  return (
-    <section className="metric-card">
-      <div className="metric-top">
-        <span>{label}</span>
-        <div className={`metric-icon ${tone}`}>
-          <Icon size={19} />
-        </div>
-      </div>
-      <div className="metric-value">{value}</div>
-      <div className="metric-description">{description}</div>
-    </section>
-  )
-}
-
-const topologyNodes = [
-  { name: 'H1', kind: 'host', segment: 'LAN 1' },
-  { name: 'R1', kind: 'router', segment: '10.10.12.0/30' },
-  { name: 'R2', kind: 'router', segment: 'Core Router' },
-  { name: 'R3', kind: 'router', segment: '10.10.23.0/30' },
-  { name: 'H2', kind: 'host', segment: 'LAN 2' },
-] as const
 
 const workspaces = [
   {
@@ -183,11 +145,6 @@ export default function OverviewPage() {
     }
   }, [])
 
-  const deviceMap = useMemo(
-    () => new Map((devices?.items ?? []).map((device) => [device.name, device])),
-    [devices],
-  )
-
   const chartData = summary
     ? [
         { name: 'Compliant', value: summary.status_counts.compliant, color: '#15966a' },
@@ -230,103 +187,11 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <div className="metric-grid">
-        <MetricCard
-          label="Total Audits"
-          value={loading ? '—' : summary?.total_audits ?? '—'}
-          description="Historical audit reports"
-          icon={FileText}
-          tone="blue"
-        />
-        <MetricCard
-          label="Compliant"
-          value={loading ? '—' : summary?.status_counts.compliant ?? '—'}
-          description="Configurations matching baseline"
-          icon={CheckCircle2}
-          tone="green"
-        />
-        <MetricCard
-          label="Drift Detected"
-          value={loading ? '—' : summary?.status_counts.drift ?? '—'}
-          description="Configurations with differences"
-          icon={ArrowDownRight}
-          tone="amber"
-        />
-        <MetricCard
-          label="Devices with History"
-          value={loading ? '—' : summary?.devices_with_history ?? '—'}
-          description="Devices recorded in audit history"
-          icon={Router}
-          tone="cyan"
-        />
-      </div>
+      <MetricCards summary={summary} loading={loading} />
 
       <div className="dashboard-grid topology-grid">
-        <section className="panel topology-panel">
-          <div className="panel-heading">
-            <div className="panel-title">
-              <div className="panel-icon blue">
-                <Network size={19} />
-              </div>
-              <div>
-                <h2>Network Topology</h2>
-                <p>Declared Containerlab topology · 3 routers · 2 hosts</p>
-              </div>
-            </div>
-            <span className="neutral-badge">DESIGN VIEW</span>
-          </div>
+        <NetworkTopology devices={devices} />
 
-          <div className="topology-summary">
-            <div><Router size={16} /><strong>3</strong><span>Routers</span></div>
-            <div><Monitor size={16} /><strong>2</strong><span>Hosts</span></div>
-            <div><Link2 size={16} /><strong>4</strong><span>Links</span></div>
-            <div><Boxes size={16} /><strong>5</strong><span>Nodes</span></div>
-          </div>
-
-          <div className="topology-stage">
-            <div className="topology-stage-label">H1 — R1 — R2 — R3 — H2</div>
-            <div className="topology-flow">
-              {topologyNodes.map((node, index) => {
-                const device = deviceMap.get(node.name)
-                const state =
-                  node.kind === 'host'
-                    ? 'Defined host'
-                    : device?.connection_status === 'unknown'
-                      ? 'State unknown'
-                      : device?.connection_status ?? 'Not returned'
-
-                const NodeIcon = node.kind === 'host' ? Monitor : Router
-
-                return (
-                  <div className="topology-segment" key={node.name}>
-                    <div className={`topology-node ${node.kind}`}>
-                      <div className="topology-node-icon">
-                        <NodeIcon size={25} />
-                      </div>
-                      <strong>{node.name}</strong>
-                      <span>{node.kind === 'host' ? 'Host' : 'FRR Router'}</span>
-                      <small>{state}</small>
-                    </div>
-                    {index < topologyNodes.length - 1 && (
-                      <div className="topology-connector">
-                        <span />
-                        <i />
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="topology-note">
-            <CircleAlert size={16} />
-            <span>
-              This is the declared topology. Live interface and OSPF adjacency
-              status have not yet been verified by the API.
-            </span>
-          </div>
-        </section>
 
         <section className="panel compliance-panel">
           <div className="panel-heading">
