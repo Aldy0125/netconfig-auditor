@@ -6,6 +6,8 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from scripts.config_audit.backup import BackupError, BackupRepository
+
 from scripts.config_audit.history import (
     AuditHistoryError,
     AuditHistoryRepository,
@@ -123,6 +125,24 @@ class DeviceResponse(DeviceManifestItem):
 class DeviceListResponse(BaseModel):
     items: list[DeviceResponse]
     total: int
+
+
+class BackupItemResponse(BaseModel):
+    backup_id: str
+    device: str
+    backup_type: Literal["filesystem", "filesystem+runtime"] | None
+    created_at: datetime | None
+    file_count: int | None
+    total_size_bytes: int | None
+    integrity_status: Literal["verified", "failed"]
+    verified_files: int | None
+
+
+class BackupListResponse(BaseModel):
+    items: list[BackupItemResponse]
+    total: int
+    limit: int
+    offset: int
 
 
 def get_history_repository(request: Request) -> AuditHistoryRepository:
@@ -358,3 +378,211 @@ def get_device(
         )
 
     return DeviceResponse.model_validate(match.model_dump())
+
+
+
+@app.get(
+    "/api/v1/backups",
+    response_model=BackupListResponse,
+    tags=["Backups"],
+)
+def list_backups(
+    request: Request,
+    device: str | None = Query(default=None, min_length=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> BackupListResponse:
+    if device is not None:
+        device = device.strip()
+        if not device:
+            raise HTTPException(
+                status_code=422,
+                detail="Device filter must not be blank.",
+            )
+
+    default_root = (
+        Path(__file__).resolve().parents[2]
+        / "backups"
+        / "automated"
+    )
+
+    backups_root = Path(
+        getattr(request.app.state, "backups_root", default_root)
+    ).expanduser()
+
+    if backups_root.is_symlink():
+        raise HTTPException(
+            status_code=500,
+            detail="Backup repository is not available.",
+        )
+
+    repository = BackupRepository(backups_root)
+
+    try:
+        root = backups_root.resolve(strict=True)
+    except FileNotFoundError:
+        return BackupListResponse(
+            items=[], total=0, limit=limit, offset=offset
+        )
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to access backup repository.",
+        ) from exc
+
+    if not root.is_dir():
+        raise HTTPException(
+            status_code=500,
+            detail="Backup repository must be a directory.",
+        )
+
+    items = []
+
+    try:
+        device_directories = sorted(
+            root.iterdir(),
+            key=lambda path: path.name,
+        )
+
+        for device_dir in device_directories:
+            if device_dir.is_symlink() or not device_dir.is_dir():
+                continue
+
+            if device is not None and device_dir.name != device:
+                continue
+
+            backup_directories = sorted(
+                device_dir.iterdir(),
+                key=lambda path: path.name,
+            )
+
+            for backup_dir in backup_directories:
+                is_symlink = backup_dir.is_symlink()
+
+                if not is_symlink and not backup_dir.is_dir():
+                    continue
+
+                backup_id = backup_dir.name
+                backup_device = device_dir.name
+
+                backup_type = None
+                created_at = None
+                file_count = None
+                total_size_bytes = None
+                integrity_status = "failed"
+                verified_files = None
+
+                if not is_symlink:
+                    try:
+                        verification = repository.verify_backup(
+                            backup_dir
+                        )
+
+                        manifest = json.loads(
+                            (
+                                backup_dir / "manifest.json"
+                            ).read_text(encoding="utf-8")
+                        )
+
+                        metadata = manifest["backup"]
+                        files = manifest["files"]
+
+                        if not isinstance(metadata, dict):
+                            raise ValueError("Invalid backup metadata.")
+
+                        if not isinstance(files, list):
+                            raise ValueError("Invalid backup files.")
+
+                        parsed_type = metadata["backup_type"]
+
+                        if parsed_type not in {
+                            "filesystem",
+                            "filesystem+runtime",
+                        }:
+                            raise ValueError("Invalid backup type.")
+
+                        parsed_date = datetime.fromisoformat(
+                            metadata["created_at"].replace(
+                                "Z", "+00:00"
+                            )
+                        )
+
+                        if (
+                            parsed_date.tzinfo is None
+                            or parsed_date.utcoffset() is None
+                        ):
+                            raise ValueError("Invalid backup timestamp.")
+
+                        sizes = []
+
+                        for entry in files:
+                            if not isinstance(entry, dict):
+                                raise ValueError("Invalid file entry.")
+
+                            size = entry["size_bytes"]
+
+                            if (
+                                not isinstance(size, int)
+                                or isinstance(size, bool)
+                                or size < 0
+                            ):
+                                raise ValueError("Invalid file size.")
+
+                            sizes.append(size)
+
+                    except (
+                        BackupError,
+                        OSError,
+                        UnicodeError,
+                        json.JSONDecodeError,
+                        KeyError,
+                        TypeError,
+                        ValueError,
+                    ):
+                        pass
+                    else:
+                        backup_id = verification.backup_id
+                        backup_device = verification.device
+                        backup_type = parsed_type
+                        created_at = parsed_date
+                        file_count = len(files)
+                        total_size_bytes = sum(sizes)
+                        integrity_status = "verified"
+                        verified_files = verification.verified_files
+
+                items.append(
+                    BackupItemResponse(
+                        backup_id=backup_id,
+                        device=backup_device,
+                        backup_type=backup_type,
+                        created_at=created_at,
+                        file_count=file_count,
+                        total_size_bytes=total_size_bytes,
+                        integrity_status=integrity_status,
+                        verified_files=verified_files,
+                    )
+                )
+
+    except OSError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to enumerate backup repository.",
+        ) from exc
+
+    items.sort(
+        key=lambda item: (
+            item.created_at is not None,
+            item.created_at.timestamp() if item.created_at else 0,
+            item.backup_id,
+        ),
+        reverse=True,
+    )
+
+    total = len(items)
+
+    return BackupListResponse(
+        items=items[offset:offset + limit],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
