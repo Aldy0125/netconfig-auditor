@@ -1,5 +1,10 @@
-import { ChevronRight, CircleHelp, Bell } from 'lucide-react'
+import { ChevronRight, CircleHelp, Bell, Menu } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
+
+type TopbarProps = {
+  isMobileNavOpen: boolean
+  onMenuClick: () => void
+}
 
 const titles: Record<string, string> = {
   '/': 'Project Overview',
@@ -11,7 +16,10 @@ const titles: Record<string, string> = {
   '/version-control': 'Version Control',
 }
 
-export default function Topbar() {
+export default function Topbar({
+  isMobileNavOpen,
+  onMenuClick,
+}: TopbarProps) {
   const location = useLocation()
   const title = titles[location.pathname] ?? 'Workspace'
 
@@ -28,13 +36,31 @@ export default function Topbar() {
           <span className="environment-dot" />
           Development Environment
         </span>
+
         <button className="icon-button" aria-label="Help">
           <CircleHelp size={19} />
         </button>
+
         <button className="icon-button" aria-label="Notifications">
           <Bell size={19} />
         </button>
+
         <div className="topbar-avatar">PT</div>
+
+        <button
+          type="button"
+          className="mobile-menu-button"
+          aria-label={
+            isMobileNavOpen
+              ? 'Close navigation menu'
+              : 'Open navigation menu'
+          }
+          aria-expanded={isMobileNavOpen}
+          aria-controls="main-navigation"
+          onClick={onMenuClick}
+        >
+          <Menu size={21} />
+        </button>
       </div>
     </header>
   )

@@ -8,9 +8,15 @@ import {
   Network,
   ScanSearch,
   Workflow,
+  X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+
+type SidebarProps = {
+  isMobileOpen: boolean
+  onClose: () => void
+}
 
 const navigation: {
   label: string
@@ -26,9 +32,16 @@ const navigation: {
   { label: 'Version Control', path: '/version-control', icon: GitBranch },
 ]
 
-export default function Sidebar() {
+export default function Sidebar({
+  isMobileOpen,
+  onClose,
+}: SidebarProps) {
   return (
-    <aside className="sidebar">
+    <aside
+      id="main-navigation"
+      className={`sidebar ${isMobileOpen ? 'sidebar-open' : ''}`}
+      aria-label="Main navigation"
+    >
       <div className="sidebar-brand">
         <div className="brand-icon">
           <Network size={25} />
@@ -37,6 +50,15 @@ export default function Sidebar() {
           <div className="brand-name">NetConfig</div>
           <div className="brand-subtitle">AUDITOR PLATFORM</div>
         </div>
+
+        <button
+          type="button"
+          className="mobile-drawer-close"
+          aria-label="Close navigation menu"
+          onClick={onClose}
+        >
+          <X size={20} />
+        </button>
       </div>
 
       <div className="sidebar-section-label">MAIN WORKSPACE</div>
@@ -47,6 +69,7 @@ export default function Sidebar() {
             key={path}
             to={path}
             end={path === '/'}
+            onClick={onClose}
             className={({ isActive }) =>
               `sidebar-link ${isActive ? 'active' : ''}`
             }
