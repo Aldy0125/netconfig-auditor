@@ -1,5 +1,6 @@
 import type {
   AuditListResponse,
+  BackupListResponse,
   DashboardSummary,
   DeviceListResponse,
 } from '../types/api'
@@ -36,6 +37,23 @@ export const getAudits = (limit = 5, offset = 0) =>
 
 export const getDevices = () =>
   getJson<DeviceListResponse>('/api/v1/devices')
+
+export const getBackups = (
+  limit = 20,
+  offset = 0,
+  device?: string,
+) => {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  })
+
+  if (device !== undefined) params.set('device', device)
+
+  return getJson<BackupListResponse>(
+    `/api/v1/backups?${params.toString()}`,
+  )
+}
 
 export const getDevice = (name: string) =>
   getJson(`/api/v1/devices/${encodeURIComponent(name)}`)

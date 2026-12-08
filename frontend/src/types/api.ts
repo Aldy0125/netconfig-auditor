@@ -52,3 +52,25 @@ export interface DeviceListResponse {
   items: DeviceSummary[]
   total: number
 }
+
+export type BackupType = 'filesystem' | 'filesystem+runtime'
+
+export type BackupIntegrityStatus = 'verified' | 'failed'
+
+export interface BackupItem {
+  backup_id: string
+  device: string
+  backup_type: BackupType | null
+  created_at: string | null
+  file_count: number | null
+  total_size_bytes: number | null
+  integrity_status: BackupIntegrityStatus
+  verified_files: number | null
+}
+
+export interface BackupListResponse {
+  items: BackupItem[]
+  total: number
+  limit: number
+  offset: number
+}
