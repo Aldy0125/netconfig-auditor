@@ -272,10 +272,12 @@ prevent other available dashboard data from being displayed.
 | `NetworkTopology.tsx` | Presents the declared network device topology and inventory context. |
 | `ComplianceSummary.tsx` | Displays historical audit distribution, average compliance score, status counts, and total audits. |
 | `RecentAuditResults.tsx` | Displays recent audit records, result status, change count, timestamp, and links to audit details. |
+| `DeviceInventory.tsx` | Displays registered devices, management IP addresses, connection status, and infrastructure navigation. |
+| `BackupSummary.tsx` | Displays backup metrics, latest backup information, integrity status, and backup history. |
 
-The Overview page also currently contains the Device Inventory and
-Backup Summary sections. These sections have not yet been extracted
-into separate dashboard components.
+Device Inventory and Backup Summary are implemented as separate
+dashboard components. `OverviewPage.tsx` coordinates their data
+through the existing device and backup API responses.
 
 ### Layout and Navigation
 
@@ -440,7 +442,9 @@ netconfig-auditor/
 |   |-- src/
 |   |   |-- components/
 |   |   |   |-- dashboard/
+|   |   |   |   |-- BackupSummary.tsx
 |   |   |   |   |-- ComplianceSummary.tsx
+|   |   |   |   |-- DeviceInventory.tsx
 |   |   |   |   |-- MetricCards.tsx
 |   |   |   |   |-- NetworkTopology.tsx
 |   |   |   |   |-- RecentAuditResults.tsx
@@ -947,6 +951,8 @@ The following table describes the latest recorded implementation state.
 | Frontend API Integration | Verified |
 | Compliance Summary Component | Implemented |
 | Recent Audit Results Component | Implemented |
+| Device Inventory Component | Implemented |
+| Backup Summary Component | Implemented |
 | Responsive Mobile Navigation | Implemented |
 | Ansible Playbooks | Available |
 | Three-Node Data Plane | Recovery Required |
@@ -995,6 +1001,8 @@ Completed:
 
 - [x] Modularize Compliance Summary.
 - [x] Modularize Recent Audit Results.
+- [x] Modularize Device Inventory.
+- [x] Modularize Backup Summary.
 - [x] Integrate Backup Summary with the backup listing API.
 - [x] Implement responsive mobile navigation with a right-side drawer.
 - [x] Verify desktop and mobile dashboard layouts.
@@ -1002,8 +1010,6 @@ Completed:
 
 Remaining:
 
-- [ ] Modularize Device Inventory.
-- [ ] Evaluate modularization of Backup Summary.
 - [ ] Add Version Control Summary.
 - [ ] Add Automated Testing Summary.
 - [ ] Continue visual hierarchy and loading/error-state refinement.

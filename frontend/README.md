@@ -29,7 +29,9 @@ These versions describe the latest verified development environment.
 src/
 |-- components/
 |   |-- dashboard/
+|   |   |-- BackupSummary.tsx
 |   |   |-- ComplianceSummary.tsx
+|   |   |-- DeviceInventory.tsx
 |   |   |-- MetricCards.tsx
 |   |   |-- NetworkTopology.tsx
 |   |   |-- RecentAuditResults.tsx
@@ -60,9 +62,12 @@ the dashboard components.
 | `NetworkTopology.tsx` | Declared device topology presentation |
 | `ComplianceSummary.tsx` | Historical audit distribution and compliance score |
 | `RecentAuditResults.tsx` | Recent audit table and detail navigation |
+| `DeviceInventory.tsx` | Registered devices, management IPs, connection status, and infrastructure navigation |
+| `BackupSummary.tsx` | Backup metrics, integrity status, and backup history |
 
-Device Inventory and Backup Summary remain part of
-`OverviewPage.tsx`.
+`DeviceInventory.tsx` and `BackupSummary.tsx` are separate,
+modular dashboard components. `OverviewPage.tsx` coordinates
+their data and passes the required props.
 
 Dashboard requests use `Promise.allSettled()` so individual API
 failures can be reported without discarding all available results.
