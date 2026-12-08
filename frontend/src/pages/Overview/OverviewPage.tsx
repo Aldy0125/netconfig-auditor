@@ -3,28 +3,20 @@ import {
   Activity,
   ArrowUpRight,
   Boxes,
-  CheckCircle2,
   CircleAlert,
   Clock3,
-  FileText,
   GitBranch,
   Layers3,
   RefreshCw,
   Router,
   ShieldCheck,
-  XCircle,
 } from 'lucide-react'
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts'
 import { Link } from 'react-router-dom'
 
 import MetricCards from '../../components/dashboard/MetricCards'
+import ComplianceSummary from '../../components/dashboard/ComplianceSummary'
 import NetworkTopology from '../../components/dashboard/NetworkTopology'
+import RecentAuditResults from '../../components/dashboard/RecentAuditResults'
 
 import {
   getAudits,
@@ -155,16 +147,6 @@ export default function OverviewPage() {
     }
   }, [])
 
-  const chartData = summary
-    ? [
-        { name: 'Compliant', value: summary.status_counts.compliant, color: '#15966a' },
-        { name: 'Drift', value: summary.status_counts.drift, color: '#e5a33a' },
-        { name: 'Invalid', value: summary.status_counts.invalid, color: '#df5c62' },
-      ].filter((item) => item.value > 0)
-    : []
-
-  const compliance = summary?.average_compliance_score_percent
-  const recentAudits = audits?.items ?? []
   const recentBackups = backups?.items ?? []
 
   return (
@@ -204,131 +186,15 @@ export default function OverviewPage() {
         <NetworkTopology devices={devices} />
 
 
-        <section className="panel compliance-panel">
-          <div className="panel-heading">
-            <div className="panel-title">
-              <div className="panel-icon green">
-                <ShieldCheck size={19} />
-              </div>
-              <div>
-                <h2>Compliance Summary</h2>
-                <p>Historical audit distribution</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="compliance-content">
-            <div className="compliance-chart">
-              {chartData.length > 0 ? (
-                <>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={chartData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={52}
-                        outerRadius={68}
-                        paddingAngle={4}
-                        stroke="none"
-                        isAnimationActive={false}
-                      >
-                        {chartData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="chart-center">
-                    <strong>{compliance == null ? '—' : `${compliance.toFixed(1)}%`}</strong>
-                    <span>Compliance</span>
-                  </div>
-                </>
-              ) : (
-                <div className="chart-empty">No audit data</div>
-              )}
-            </div>
-
-            <div className="compliance-legend">
-              <div><span className="legend-dot green-dot" /> <span>Compliant</span><strong>{summary?.status_counts.compliant ?? '—'}</strong></div>
-              <div><span className="legend-dot amber-dot" /> <span>Drift</span><strong>{summary?.status_counts.drift ?? '—'}</strong></div>
-              <div><span className="legend-dot red-dot" /> <span>Invalid</span><strong>{summary?.status_counts.invalid ?? '—'}</strong></div>
-              <div className="legend-total"><span>Total audits</span><strong>{summary?.total_audits ?? '—'}</strong></div>
-            </div>
-          </div>
-
-          <div className="compliance-footer">
-            <ShieldCheck size={15} />
-            Average score from historical audit reports
-          </div>
-        </section>
+        <ComplianceSummary summary={summary} />
       </div>
 
       <div className="dashboard-grid detail-grid">
-        <section className="panel audit-panel">
-          <div className="panel-heading">
-            <div className="panel-title">
-              <div className="panel-icon blue">
-                <FileText size={19} />
-              </div>
-              <div>
-                <h2>Recent Audit Results</h2>
-                <p>Latest recorded configuration audits</p>
-              </div>
-            </div>
-            <Link to="/audit" className="panel-link">
-              View all <ArrowUpRight size={15} />
-            </Link>
-          </div>
-
-          <div className="table-scroll">
-            <table className="audit-table">
-              <thead>
-                <tr>
-                  <th>Device</th>
-                  <th>Run ID</th>
-                  <th>Result</th>
-                  <th>Changes</th>
-                  <th>Generated</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentAudits.map((audit) => (
-                  <tr key={`${audit.device}-${audit.run_id}-${audit.report_path}`}>
-                    <td><strong>{audit.device}</strong></td>
-                    <td className="mono-text">{audit.run_id}</td>
-                    <td>
-                      <span className={`status-pill status-${audit.status}`}>
-                        {audit.status === 'compliant' && <CheckCircle2 size={13} />}
-                        {audit.status === 'drift' && <CircleAlert size={13} />}
-                        {audit.status === 'invalid' && <XCircle size={13} />}
-                        {audit.status}
-                      </span>
-                    </td>
-                    <td>{audit.total_changes}</td>
-                    <td>{formatDate(audit.generated_at)}</td>
-                    <td>
-                      <Link
-                        className="table-link"
-                        to={`/audit?device=${encodeURIComponent(audit.device)}&run_id=${encodeURIComponent(audit.run_id)}`}
-                      >
-                        View
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-                {!loading && recentAudits.length === 0 && (
-                  <tr><td colSpan={6} className="empty-cell">No audit records available.</td></tr>
-                )}
-                {loading && (
-                  <tr><td colSpan={6} className="empty-cell">Loading audit records...</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <RecentAuditResults
+          audits={audits?.items ?? []}
+          loading={loading}
+          formatDate={formatDate}
+        />
 
         <section className="panel devices-panel">
           <div className="panel-heading">

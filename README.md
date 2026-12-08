@@ -18,6 +18,7 @@ The platform is developed as an academic engineering project with an emphasis on
 - [Project Objectives](#project-objectives)
 - [Key Features](#key-features)
 - [System Architecture](#system-architecture)
+- [Overview Dashboard](#overview-dashboard)
 - [Technology Stack](#technology-stack)
 - [Network Topology](#network-topology)
 - [Repository Structure](#repository-structure)
@@ -25,6 +26,7 @@ The platform is developed as an academic engineering project with an emphasis on
 - [Installation and Setup](#installation-and-setup)
 - [Running the Application](#running-the-application)
 - [API Documentation](#api-documentation)
+- [Backup API](#backup-api)
 - [Core Automation Engine](#core-automation-engine)
 - [Backup and Restoration](#backup-and-restoration)
 - [Testing](#testing)
@@ -256,6 +258,51 @@ flowchart TD
 
 ---
 
+## Overview Dashboard
+
+The Overview page combines dashboard data from the FastAPI backend.
+It uses independent API requests so that one failed request does not
+prevent other available dashboard data from being displayed.
+
+### Dashboard Components
+
+| Component | Responsibility |
+|---|---|
+| `MetricCards.tsx` | Displays total audits, compliant configurations, detected drift, and devices with audit history. |
+| `NetworkTopology.tsx` | Presents the declared network device topology and inventory context. |
+| `ComplianceSummary.tsx` | Displays historical audit distribution, average compliance score, status counts, and total audits. |
+| `RecentAuditResults.tsx` | Displays recent audit records, result status, change count, timestamp, and links to audit details. |
+
+The Overview page also currently contains the Device Inventory and
+Backup Summary sections. These sections have not yet been extracted
+into separate dashboard components.
+
+### Layout and Navigation
+
+- `MainLayout.tsx` provides the application shell.
+- `Sidebar.tsx` provides desktop navigation and the mobile navigation drawer.
+- `Topbar.tsx` displays the current workspace title and mobile menu control.
+- The mobile navigation drawer opens from the right and closes through
+  its close button, overlay, or navigation selection.
+
+### Dashboard Data Sources
+
+The Overview page requests:
+
+- `/api/v1/dashboard/summary`
+- `/api/v1/audits`
+- `/api/v1/devices`
+- `/api/v1/backups`
+
+The page uses `Promise.allSettled()` to handle individual request
+failures and displays available data alongside API warnings.
+
+The current dashboard uses declared device inventory data.
+It does not claim that declared topology represents verified
+live network connectivity.
+
+---
+
 ## Technology Stack
 
 ### Frontend
@@ -266,8 +313,8 @@ flowchart TD
 | React DOM | 19.3.1 |
 | TypeScript | 6.0.3 |
 | Vite | 8.4.1 |
-| Node.js | 26.14.0 |
-| NPM | 11.21.3 |
+| Node.js | 24.22.3 |
+| NPM | 11.12.1 |
 | Tailwind CSS | 4.3.5 |
 | Recharts | 3.11.3 |
 | Lucide React | 1.87.0 |
@@ -277,7 +324,7 @@ flowchart TD
 
 | Technology | Version |
 |---|---|
-| Python | 3.12.3 |
+| Python | 3.14.4 |
 | FastAPI | 0.165.0 |
 | Uvicorn | 0.55.0 |
 | Pydantic | 2.14.4 |
@@ -392,11 +439,25 @@ netconfig-auditor/
 |   |-- public/
 |   |-- src/
 |   |   |-- components/
+|   |   |   |-- dashboard/
+|   |   |   |   |-- ComplianceSummary.tsx
+|   |   |   |   |-- MetricCards.tsx
+|   |   |   |   |-- NetworkTopology.tsx
+|   |   |   |   |-- RecentAuditResults.tsx
+|   |   |   |-- layout/
+|   |   |       |-- Sidebar.tsx
+|   |   |       |-- Topbar.tsx
 |   |   |-- hooks/
 |   |   |-- layouts/
+|   |   |   |-- MainLayout.tsx
 |   |   |-- pages/
+|   |   |   |-- Overview/
+|   |   |   |   |-- OverviewPage.tsx
+|   |   |   |-- WorkspacePage.tsx
 |   |   |-- services/
+|   |   |   |-- api.ts
 |   |   |-- types/
+|   |       |-- api.ts
 |   |-- package.json
 |   |-- package-lock.json
 |
@@ -424,9 +485,18 @@ The primary development environment uses:
 
 - Windows 11.
 - Ubuntu 24.04 through WSL2.
-- Python 3.12.3.
-- Node.js 26.14.0 through NVM.
-- NPM 11.21.3.
+- Python 3.14.4 in the verified WSL virtual environment.
+- Node.js 24.22.3.
+- NPM 11.12.1.
+
+These versions describe the latest verified development environment.
+
+The backend requirements file retains an earlier Python 3.12.3
+baseline comment. The latest recorded WSL backend regression run
+used Python 3.14.4. Production Python compatibility has not yet
+been finalized.
+Other contributors should use compatible installed Node.js and Python
+versions and verify their local environment before running the project.
 - Docker Engine 29.10.1.
 - Ansible Core 2.21.6.
 - FRRouting 10.7.1.
@@ -458,26 +528,25 @@ Create the backend virtual environment:
 ```bash
 mkdir -p ~/.venvs
 
-python3 -m venv ~/.venvs/netconfig-api
+python3.14 -m venv ~/.venvs/netconfig-test
 ```
 
 Install backend dependencies:
 
 ```bash
-~/.venvs/netconfig-api/bin/python -m pip install -r backend/requirements.txt
+~/.venvs/netconfig-test/bin/python -m pip install -r backend/requirements.txt
 ```
 
 ### 3. Prepare the Frontend Environment
 
-Activate NVM:
+Verify the frontend runtime:
 
 ```bash
-source "$HOME/.nvm/nvm.sh"
-
-nvm use 26.14.0
-
-hash -r
+node --version
+npm --version
 ```
+
+The latest verified versions are Node.js 24.22.3 and NPM 11.12.1.
 
 Navigate to the frontend directory:
 
@@ -485,7 +554,7 @@ Navigate to the frontend directory:
 cd frontend
 ```
 
-Install dependencies:
+Install the locked dependencies:
 
 ```bash
 npm ci
@@ -530,7 +599,7 @@ The backend and frontend run independently.
 From the repository root:
 
 ```bash
-~/.venvs/netconfig-api/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+PYTHONPATH=backend ~/.venvs/netconfig-test/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Backend address:
@@ -549,15 +618,7 @@ http://127.0.0.1:8000/docs
 
 Open a second WSL terminal.
 
-Activate NVM:
-
-```bash
-source "$HOME/.nvm/nvm.sh"
-
-nvm use 26.14.0
-
-hash -r
-```
+Verify that Node.js 24.22.3 and NPM 11.12.1 are available.
 
 Navigate to the frontend:
 
@@ -590,7 +651,7 @@ Vite proxies API requests to FastAPI.
 
 ## API Documentation
 
-The current FastAPI MVP exposes six endpoints.
+The current FastAPI MVP exposes seven endpoints.
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -600,6 +661,7 @@ The current FastAPI MVP exposes six endpoints.
 | GET | `/api/v1/audits/{device}/{run_id}` | Detailed audit report |
 | GET | `/api/v1/devices` | Declared device inventory |
 | GET | `/api/v1/devices/{device}` | Device configuration details |
+| GET | `/api/v1/backups` | Backup inventory with filtering and pagination |
 
 ### Dashboard Summary
 
@@ -653,7 +715,41 @@ Device information includes:
 
 The current device API uses declared manifest information. It does not yet provide live device connectivity status.
 
-**Note:** Backup, automated testing, and Git repository API endpoints are not yet implemented in the current backend MVP.
+**Note:** The backup listing endpoint is implemented. Backup restoration execution, automated testing execution, and Git repository API endpoints are not yet implemented in the current backend MVP.
+
+---
+
+## Backup API
+
+The backend exposes a backup inventory endpoint:
+
+```http
+GET /api/v1/backups
+```
+
+Supported query parameters:
+
+| Parameter | Default | Constraints |
+|---|---:|---|
+| `device` | None | Optional device filter |
+| `limit` | 20 | Minimum 1, maximum 100 |
+| `offset` | 0 | Minimum 0 |
+
+The response includes:
+
+- Backup items.
+- Total matching records.
+- Limit and offset.
+- Backup ID and device.
+- Backup type and creation timestamp.
+- File count and total size.
+- Integrity status (`verified` or `failed`).
+- Number of verified files.
+
+The endpoint reads the automated backup repository and verifies
+backup integrity metadata. An empty repository returns an empty
+item list. It does not create backup records or execute live
+router restoration.
 
 ---
 
@@ -757,17 +853,21 @@ OK
 
 ### Backend Tests
 
-The latest recorded test result:
+The latest recorded backend regression result, verified on
+December 8, 2026:
 
 ```text
-Ran 21 tests
+Ran 28 tests
 OK
 ```
+
+This is the latest recorded result, not a claim that the tests
+were rerun during every subsequent frontend-only change.
 
 ### Backend Test Command
 
 ```bash
-~/.venvs/netconfig-api/bin/python -m unittest discover -s backend/tests -p 'test_*.py' -v
+PYTHONPATH=backend ~/.venvs/netconfig-test/bin/python -m unittest discover -s backend/tests -p 'test_*.py' -v
 ```
 
 ### Core Engine Test Command
@@ -825,7 +925,7 @@ Authentication and access control remain future development requirements.
 
 ## Current Development Status
 
-**Last documented update: December 3, 2026**
+**Last documented update: December 8, 2026**
 
 The following table describes the latest recorded implementation state.
 
@@ -845,11 +945,14 @@ The following table describes the latest recorded implementation state.
 | FastAPI Backend MVP | Implemented |
 | React Overview Dashboard | Implemented |
 | Frontend API Integration | Verified |
+| Compliance Summary Component | Implemented |
+| Recent Audit Results Component | Implemented |
+| Responsive Mobile Navigation | Implemented |
 | Ansible Playbooks | Available |
 | Three-Node Data Plane | Recovery Required |
 | Multi-Node Automation | Not Yet Verified End-to-End |
 | Live Device Connectivity | Not Yet Implemented |
-| Backup REST API | Not Yet Implemented |
+| Backup Listing API | Implemented (GET /api/v1/backups) |
 | Automated Testing Dashboard | Not Yet Implemented |
 | Git Integration API | Not Yet Implemented |
 | Live Network Performance Dashboard | Not Yet Implemented |
@@ -888,23 +991,34 @@ The next development stages are:
 
 ### Phase 1: Dashboard Refinement
 
-- Improve Overview Dashboard layout.
-- Improve network topology visualization.
-- Add Version Control Summary.
-- Add Automated Testing Summary.
-- Add Backup & Restoration Summary.
-- Improve loading and error states.
+Completed:
+
+- [x] Modularize Compliance Summary.
+- [x] Modularize Recent Audit Results.
+- [x] Integrate Backup Summary with the backup listing API.
+- [x] Implement responsive mobile navigation with a right-side drawer.
+- [x] Verify desktop and mobile dashboard layouts.
+- [x] Verify frontend lint, TypeScript compilation, and production build.
+
+Remaining:
+
+- [ ] Modularize Device Inventory.
+- [ ] Evaluate modularization of Backup Summary.
+- [ ] Add Version Control Summary.
+- [ ] Add Automated Testing Summary.
+- [ ] Continue visual hierarchy and loading/error-state refinement.
 
 ### Phase 2: Backend Expansion
 
-- Backup inventory API.
-- Backup integrity API.
-- Live device connectivity API.
-- Network topology runtime API.
-- Automation execution API.
-- Approval workflow API.
-- Testing execution API.
-- Git repository information API.
+- [x] Backup inventory/listing API.
+- [x] Backup integrity verification in backup listing.
+- [ ] Backup restoration execution API.
+- [ ] Live device connectivity API.
+- [ ] Network topology runtime API.
+- [ ] Automation execution API.
+- [ ] Approval workflow API.
+- [ ] Testing execution API.
+- [ ] Git repository information API.
 
 ### Phase 3: Network Recovery
 
@@ -935,6 +1049,18 @@ The next development stages are:
 - Perform regression testing.
 - Prepare technical documentation.
 - Prepare academic demonstration.
+
+### Phase 6: Production Readiness and Deployment (Deferred)
+
+Public deployment and custom-domain integration are intentionally
+deferred until the application is ready for production.
+
+- [ ] Complete application features and workspace integration.
+- [ ] Verify secure backend operation and API access control.
+- [ ] Design persistent storage for audit history and backups.
+- [ ] Complete end-to-end and recovery testing.
+- [ ] Prepare production frontend and backend environments.
+- [ ] Connect the custom domain and HTTPS after readiness review.
 
 ---
 
