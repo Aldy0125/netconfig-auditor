@@ -5,28 +5,47 @@ topology:
     H1:
       kind: linux
       image: nca-network-host:1.0
+      mgmt-ipv4: 172.20.20.3
+      exec:
+        - ip link set dev eth1 up
+        - ip address replace 10.10.1.2/24 dev eth1
+        - ip route replace 10.10.3.0/24 via 10.10.1.1 dev eth1
 
     R1:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      mgmt-ipv4: 172.20.20.5
+      startup-config: ../../configs/desired/three-node/R1/frr.conf
+      enforce-startup-config: true
       daemons:
         - ospfd
 
     R2:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      mgmt-ipv4: 172.20.20.6
+      startup-config: ../../configs/desired/three-node/R2/frr.conf
+      enforce-startup-config: true
       daemons:
         - ospfd
 
     R3:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      mgmt-ipv4: 172.20.20.7
+      startup-config: ../../configs/desired/three-node/R3/frr.conf
+      enforce-startup-config: true
       daemons:
         - ospfd
 
     H2:
       kind: linux
       image: nca-network-host:1.0
+      mgmt-ipv4: 172.20.20.4
+      exec:
+        - ip link set dev eth1 up
+        - ip address replace 10.10.3.2/24 dev eth1
+        - ip route replace 10.10.1.0/24 via 10.10.3.1 dev eth1
 
   links:
     - endpoints: ["H1:eth1", "R1:eth1"]

@@ -337,11 +337,11 @@ live network connectivity.
 | Technology | Version |
 |---|---|
 | Ubuntu WSL2 | 24.04 |
-| Docker Engine | 29.10.1 |
+| Docker Engine | 29.9.1 (verified WSL2 runtime) |
 | Ansible Core | 2.21.6 |
 | FRRouting | 10.7.1 |
 | PyYAML | 6.0.4 |
-| Containerlab | Used for network topology deployment |
+| Containerlab | 0.83.0 |
 | iPerf3 | 3.17.1 |
 
 ### Version Control
@@ -404,7 +404,20 @@ The target routing workflow includes:
 - Traceroute testing.
 - Network performance testing.
 
-**Runtime note:** The declared topology and the operational network state are different. The latest recorded runtime inspection found missing data-plane interfaces and empty OSPF neighbor tables. Full three-router connectivity must be verified before claiming the topology is operational.
+**Verified runtime (9 December 2026):** The five-node topology has been successfully deployed using Containerlab 0.83.0 and FRRouting 10.7.1.
+
+Verified results:
+
+- All five nodes (H1, R1, R2, R3, H2) are running.
+- All data-plane interfaces have the expected IPv4 addressing.
+- OSPF R1-R2 adjacency reached FULL.
+- OSPF R2-R3 adjacency reached FULL.
+- OSPF routes were installed on all three routers.
+- H1-to-H2 ping: 5/5 packets received, 0% packet loss.
+- H2-to-H1 ping: 5/5 packets received, 0% packet loss.
+- Traceroute in both directions completed through four hops.
+
+The separate smoke-test router uses management IP 172.20.20.2. The primary topology uses management addresses 172.20.20.3 through 172.20.20.7.
 
 ---
 
@@ -1028,23 +1041,57 @@ Remaining:
 
 ### Phase 3: Network Recovery
 
-- Recover the three-router data plane.
-- Verify network interfaces.
-- Verify IP addressing.
-- Establish OSPF adjacencies.
-- Verify routing tables.
-- Test H1-to-H2 connectivity.
-- Run traceroute and iPerf3.
+- [x] Recover the three-router data plane using Containerlab.
+- [x] Verify network interfaces.
+- [x] Verify IP addressing.
+- [x] Establish OSPF R1-R2 and R2-R3 adjacencies.
+- [x] Verify routing tables and OSPF routes.
+- [x] Test bidirectional H1-to-H2 connectivity.
+- [x] Run bidirectional traceroute.
+- [x] Run initial TCP iPerf3 performance tests.
 
 ### Phase 4: Automated Experiments
 
-- Normal operation testing.
-- High traffic load testing.
-- Configuration drift testing.
-- Network failure testing.
-- Backup and restoration testing.
-- Recovery time measurement.
-- Packet capture and Wireshark analysis.
+- [x] Normal Operation TCP throughput baseline: five forward and five reverse runs.
+- [ ] Normal Operation UDP jitter and packet-loss measurement.
+- [ ] High traffic load testing.
+- [ ] Configuration drift testing.
+- [ ] Network failure testing.
+- [ ] Backup and restoration testing.
+- [ ] Recovery time measurement.
+- [ ] Packet capture and Wireshark analysis.
+
+#### Normal Operation Baseline (9 December 2026)
+
+Test environment:
+- H1: 10.10.1.2
+- H2: 10.10.3.2
+- Routing: OSPF Area 0
+- Tool: iPerf3
+- Protocol: TCP
+- Duration: 10 seconds per run
+- Parallel streams: 1
+- Repetitions: 5 per direction
+
+| Parameter | H1 to H2 | H2 to H1 |
+|---|---:|---:|
+| Average throughput | 13.392 Gbit/s | 11.897 Gbit/s |
+| Minimum throughput | 12.875 Gbit/s | 11.644 Gbit/s |
+| Maximum throughput | 13.764 Gbit/s | 12.071 Gbit/s |
+| Average transfer | 16.741 GB | 14.872 GB |
+| TCP retransmissions | 157 | 0 |
+
+The directional throughput difference was 1.495 Gbit/s.
+
+The forward tests recorded 157 TCP retransmissions, while the reverse tests recorded none. TCP retransmissions are not a direct measurement of packet loss.
+
+**Measurement limitation:** These results represent a virtualized Containerlab network running on WSL2. They do not represent physical NIC or internet capacity. CPU and memory utilization were not recorded.
+
+Raw JSON evidence and the detailed experiment report are stored in:
+
+`reports/experiments/normal-operation/20261209/`
+
+The directory contains ten original iPerf3 JSON files and `report.md`.
 
 ### Phase 5: Final Integration
 
