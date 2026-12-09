@@ -1,0 +1,6 @@
+CONTAINER ID   IMAGE                                       COMMAND                  CREATED         STATUS         PORTS     NAMES
+ad0cd8677f9f   quay.io/frrouting/frr:containerlab-10.7.1   "/sbin/tini -- /usr/…"   5 minutes ago   Up 5 minutes   22/tcp    clab-nca-three-node-R3
+fc0a7fdc00d5   quay.io/frrouting/frr:containerlab-10.7.1   "/sbin/tini -- /usr/…"   5 minutes ago   Up 5 minutes   22/tcp    clab-nca-three-node-R2
+805847f54243   quay.io/frrouting/frr:containerlab-10.7.1   "/sbin/tini -- /usr/…"   5 minutes ago   Up 5 minutes   22/tcp    clab-nca-three-node-R1
+c64180e7c934   nca-network-host:1.0                        "sh -c 'while true; …"   8 hours ago     Up 4 hours               clab-nca-three-node-H2
+13cb2b59c7d9   nca-network-host:1.0                        "sh -c 'while true; …"   8 hours ago     Up 4 hours               clab-nca-three-node-H1

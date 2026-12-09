@@ -1,0 +1,3 @@
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+eth0@if6         UP             e2:47:dd:51:90:5e <BROADCAST,MULTICAST,UP,LOWER_UP> 
+eth1@if23        UP             aa:c1:ab:9e:85:2b <BROADCAST,MULTICAST,UP,LOWER_UP> 

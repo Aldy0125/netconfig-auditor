@@ -1,0 +1,73 @@
+[2026-12-09T17:53:46+07:00] ===== NETCONFIG AUDITOR AUTOMATIC RECOVERY =====
+[2026-12-09T17:53:46+07:00] Checking Docker availability
+[2026-12-09T17:53:46+07:00] Docker is ready
+[2026-12-09T17:53:46+07:00] Validating topology
+17:53:46 INFO Parsing & checking topology file=nca-three-node.clab.yml
+17:53:46 INFO Topology is valid name=nca-three-node nodes=5 links=4
+[2026-12-09T17:53:46+07:00] Reconciling Containerlab topology
+17:53:46 INFO Containerlab started version=0.83.0
+17:53:46 INFO Parsing & checking topology file=nca-three-node.clab.yml
+17:53:46 INFO Creating lab directory path=/home/aldy_putra_manurung/netconfig-auditor/topology/three-node/clab-nca-three-node
+17:53:46 INFO Adding host entries path=/etc/hosts
+17:53:46 INFO Adding SSH config for nodes path=/etc/ssh/ssh_config.d/clab-nca-three-node.conf
+17:53:47 INFO Apply summary
+╭────────────┬─────────╮
+│   Action   │ Details │
+├────────────┼─────────┤
+│ no changes │ -       │
+╰────────────┴─────────╯
+[1m╭[0m[1m────────────────────────[0m[1m┬[0m[1m───────────────────────────────────────────[0m[1m┬[0m[1m─────────[0m[1m┬[0m[1m───────────────────[0m[1m╮[0m
+[1m│[0m[1m          Name          [0m[1m│[0m[1m                 Kind/Image                [0m[1m│[0m[1m  State  [0m[1m│[0m[1m   IPv4/6 Address  [0m[1m│[0m
+[1m├[0m[1m────────────────────────[0m[1m┼[0m[1m───────────────────────────────────────────[0m[1m┼[0m[1m─────────[0m[1m┼[0m[1m───────────────────[0m[1m┤[0m
+│ clab-nca-three-node-H1 │ linux                                     │ running │ 172.20.20.3       │
+│                        │ nca-network-host:1.0                      │         │ 3fff:172:20:20::3 │
+├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+│ clab-nca-three-node-H2 │ linux                                     │ running │ 172.20.20.4       │
+│                        │ nca-network-host:1.0                      │         │ 3fff:172:20:20::4 │
+├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+│ clab-nca-three-node-R1 │ frr                                       │ running │ 172.20.20.5       │
+│                        │ quay.io/frrouting/frr:containerlab-10.7.1 │         │ 3fff:172:20:20::5 │
+├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+│ clab-nca-three-node-R2 │ frr                                       │ running │ 172.20.20.6       │
+│                        │ quay.io/frrouting/frr:containerlab-10.7.1 │         │ 3fff:172:20:20::6 │
+├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+│ clab-nca-three-node-R3 │ frr                                       │ running │ 172.20.20.7       │
+│                        │ quay.io/frrouting/frr:containerlab-10.7.1 │         │ 3fff:172:20:20::7 │
+╰────────────────────────┴───────────────────────────────────────────┴─────────┴───────────────────╯
+[2026-12-09T17:53:47+07:00] Waiting for all nodes
+[2026-12-09T17:53:47+07:00] H1 is running
+[2026-12-09T17:53:47+07:00] R1 is running
+[2026-12-09T17:53:47+07:00] R2 is running
+[2026-12-09T17:53:47+07:00] R3 is running
+[2026-12-09T17:53:47+07:00] H2 is running
+[2026-12-09T17:53:47+07:00] Waiting for data-plane interfaces
+[2026-12-09T17:53:47+07:00] H1 data-plane interfaces available
+[2026-12-09T17:53:47+07:00] R1 data-plane interfaces available
+[2026-12-09T17:53:47+07:00] R2 data-plane interfaces available
+[2026-12-09T17:53:47+07:00] R3 data-plane interfaces available
+[2026-12-09T17:53:47+07:00] H2 data-plane interfaces available
+[2026-12-09T17:53:47+07:00] Restoring H1 configuration
+[2026-12-09T17:53:47+07:00] Restoring H2 configuration
+[2026-12-09T17:53:48+07:00] Verifying IPv4 configuration
+[2026-12-09T17:53:48+07:00] All eight data-plane IPv4 assignments verified
+[2026-12-09T17:53:48+07:00] Waiting for OSPF convergence
+[2026-12-09T17:53:48+07:00] OSPF adjacency verified: R1=1 R2=2 R3=1
+[2026-12-09T17:53:48+07:00] Testing H1 to H2 connectivity
+PING 10.10.3.2 (10.10.3.2) 56(84) bytes of data.
+64 bytes from 10.10.3.2: icmp_seq=1 ttl=61 time=0.142 ms
+64 bytes from 10.10.3.2: icmp_seq=2 ttl=61 time=0.146 ms
+64 bytes from 10.10.3.2: icmp_seq=3 ttl=61 time=0.206 ms
+
+--- 10.10.3.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2035ms
+rtt min/avg/max/mdev = 0.142/0.164/0.206/0.029 ms
+[2026-12-09T17:53:50+07:00] Testing H2 to H1 connectivity
+PING 10.10.1.2 (10.10.1.2) 56(84) bytes of data.
+64 bytes from 10.10.1.2: icmp_seq=1 ttl=61 time=0.266 ms
+64 bytes from 10.10.1.2: icmp_seq=2 ttl=61 time=0.171 ms
+64 bytes from 10.10.1.2: icmp_seq=3 ttl=61 time=0.163 ms
+
+--- 10.10.1.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2053ms
+rtt min/avg/max/mdev = 0.163/0.200/0.266/0.046 ms
+[2026-12-09T17:53:52+07:00] ===== NETWORK RECOVERY SUCCESS =====

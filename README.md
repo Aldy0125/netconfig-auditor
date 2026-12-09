@@ -21,6 +21,7 @@ The platform is developed as an academic engineering project with an emphasis on
 - [Overview Dashboard](#overview-dashboard)
 - [Technology Stack](#technology-stack)
 - [Network Topology](#network-topology)
+- [Automatic Network Recovery](#automatic-network-recovery)
 - [Repository Structure](#repository-structure)
 - [System Requirements](#system-requirements)
 - [Installation and Setup](#installation-and-setup)
@@ -479,9 +480,15 @@ netconfig-auditor/
 |   |-- package-lock.json
 |
 |-- reports/
+|   |-- recovery/
 |
 |-- scripts/
 |   |-- config_audit/
+|   |-- network/
+|       |-- recover_three_node_lab.sh
+|
+|-- systemd/
+|   |-- nca-recovery.service
 |
 |-- tests/
 |   |-- unit/
@@ -1049,6 +1056,66 @@ Remaining:
 - [x] Test bidirectional H1-to-H2 connectivity.
 - [x] Run bidirectional traceroute.
 - [x] Run initial TCP iPerf3 performance tests.
+- [x] Preserve pre-reconciliation and post-reconciliation evidence.
+- [x] Verify recovery evidence using SHA-256 manifests.
+- [x] Implement network recovery script.
+- [x] Integrate recovery with systemd.
+- [x] Test manual and systemd recovery execution.
+- [x] Enable automatic recovery at system startup.
+- [ ] Verify automatic recovery after an actual WSL restart.
+
+
+### Automatic Network Recovery
+
+NetConfig Auditor provides an automatic recovery mechanism
+for its WSL2 and Docker-based network laboratory.
+
+#### Recovery Workflow
+
+1. WSL2 starts with systemd enabled.
+2. Docker service becomes available.
+3. nca-recovery.service starts after Docker.
+4. The recovery script validates the topology.
+5. Containerlab reconciles the five-node laboratory.
+6. Data-plane interfaces are verified.
+7. H1 and H2 IPv4 addresses and static routes are restored.
+8. OSPF adjacency is verified.
+9. Bidirectional connectivity is tested.
+
+#### Recovery Components
+
+- Recovery script: scripts/network/recover_three_node_lab.sh
+- Systemd unit: systemd/nca-recovery.service
+- Desired topology: topology/three-node/nca-three-node.clab.yml
+- Recovery evidence: reports/recovery/
+
+#### Recovery Management
+
+Manual execution uses:
+bash scripts/network/recover_three_node_lab.sh
+
+Service status:
+systemctl status nca-recovery.service --no-pager
+
+Service logs:
+sudo journalctl -u nca-recovery.service -b --no-pager
+
+Automatic startup status:
+systemctl is-enabled nca-recovery.service
+
+#### Verification Status
+
+Manual recovery and systemd service execution have passed.
+
+Verified results:
+- Five running containers.
+- Four data-plane links.
+- Eight IPv4 assignments.
+- Two OSPF adjacencies in FULL state.
+- Bidirectional H1-to-H2 connectivity.
+
+Actual recovery after a complete WSL restart remains
+pending validation.
 
 ### Phase 4: Automated Experiments
 

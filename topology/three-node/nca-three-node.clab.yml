@@ -14,6 +14,7 @@ topology:
     R1:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      restart-policy: always
       mgmt-ipv4: 172.20.20.5
       startup-config: ../../configs/desired/three-node/R1/frr.conf
       enforce-startup-config: true
@@ -23,6 +24,7 @@ topology:
     R2:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      restart-policy: always
       mgmt-ipv4: 172.20.20.6
       startup-config: ../../configs/desired/three-node/R2/frr.conf
       enforce-startup-config: true
@@ -32,6 +34,7 @@ topology:
     R3:
       kind: frr
       image: quay.io/frrouting/frr:containerlab-10.7.1
+      restart-policy: always
       mgmt-ipv4: 172.20.20.7
       startup-config: ../../configs/desired/three-node/R3/frr.conf
       enforce-startup-config: true

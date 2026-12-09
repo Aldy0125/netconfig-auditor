@@ -1,0 +1,4 @@
+
+Neighbor ID     Pri State           Up Time         Dead Time Address         Interface                        RXmtL RqstL DBsmL
+10.255.0.2        1 Full/-          5m31s             38.185s 10.10.12.2      eth2:10.10.12.1                      0     0     0
+

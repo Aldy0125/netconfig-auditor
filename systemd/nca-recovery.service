@@ -1,0 +1,33 @@
+[Unit]
+Description=NetConfig Auditor Automatic Network Recovery
+Documentation=https://containerlab.dev/
+Requires=docker.service
+After=docker.service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+
+User=aldy_putra_manurung
+Group=aldy_putra_manurung
+SupplementaryGroups=docker clab_admins
+
+WorkingDirectory=/home/aldy_putra_manurung/netconfig-auditor
+
+Environment=HOME=/home/aldy_putra_manurung
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+ExecStart=/usr/bin/bash /home/aldy_putra_manurung/netconfig-auditor/scripts/network/recover_three_node_lab.sh
+
+TimeoutStartSec=20min
+RemainAfterExit=yes
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nca-recovery
+
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

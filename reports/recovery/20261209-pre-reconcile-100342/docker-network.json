@@ -1,0 +1,91 @@
+[
+    {
+        "Name": "clab",
+        "Id": "487870100e1e5c962e1b6b73265adfebd6436687baae781afb515c96451225e2",
+        "Created": "2026-12-09T08:53:56.521243301+07:00",
+        "Scope": "local",
+        "Driver": "bridge",
+        "EnableIPv4": true,
+        "EnableIPv6": true,
+        "IPAM": {
+            "Driver": "default",
+            "Options": null,
+            "Config": [
+                {
+                    "Subnet": "172.20.20.0/24",
+                    "Gateway": "172.20.20.1"
+                },
+                {
+                    "Subnet": "3fff:172:20:20::/64",
+                    "Gateway": "3fff:172:20:20::1"
+                }
+            ]
+        },
+        "Internal": false,
+        "Attachable": false,
+        "Ingress": false,
+        "ConfigFrom": {
+            "Network": ""
+        },
+        "ConfigOnly": false,
+        "Options": {
+            "com.docker.network.bridge.gateway_mode_ipv4": "nat-unprotected",
+            "com.docker.network.bridge.gateway_mode_ipv6": "nat-unprotected",
+            "com.docker.network.driver.mtu": "0"
+        },
+        "Labels": {
+            "containerlab": ""
+        },
+        "Containers": {
+            "0478f6c3c361369f331a3c1d758ca224419dd04308b13a46d6dd5fd4d06b0321": {
+                "Name": "clab-nca-three-node-R1",
+                "EndpointID": "a7e1b481f116c6c62e157ce896e47ec1b9a8ca7c974c2045aa842387e0f4311d",
+                "MacAddress": "e2:0a:d0:05:e9:90",
+                "IPv4Address": "172.20.20.5/24",
+                "IPv6Address": "3fff:172:20:20::5/64"
+            },
+            "13cb2b59c7d9775399e74454dc286ec044e5eb7fe3a47a35d5bf7cec36fc53c9": {
+                "Name": "clab-nca-three-node-H1",
+                "EndpointID": "1a334c8ae0b0479d5144a5282f54bc05df566dce53222b461261a041d0b8283b",
+                "MacAddress": "62:a5:84:87:39:da",
+                "IPv4Address": "172.20.20.3/24",
+                "IPv6Address": "3fff:172:20:20::3/64"
+            },
+            "83a0fa6fe5eb3f3ea8fdeee698cedbce3ce62d78d726ba2747230e040b92ea50": {
+                "Name": "clab-nca-three-node-R2",
+                "EndpointID": "c446e1020bb94aa1a7dbd34a5fd7f5d9f968c6f9090b2674739656c1422576f0",
+                "MacAddress": "46:06:b8:5e:2b:43",
+                "IPv4Address": "172.20.20.6/24",
+                "IPv6Address": "3fff:172:20:20::6/64"
+            },
+            "a8873009ab6e69006f5ac4a230914a6b050240f514b00ee4dcd4f50e22fd3680": {
+                "Name": "clab-nca-three-node-R3",
+                "EndpointID": "3a9e92753d34030a86641aac32cbf8796be5d37d6f64703819a63c1ac3603f57",
+                "MacAddress": "4e:58:d2:f4:a8:ed",
+                "IPv4Address": "172.20.20.7/24",
+                "IPv6Address": "3fff:172:20:20::7/64"
+            },
+            "c64180e7c934b2e09ba9879c5902d73060c00913d20d2af6cfc975054fe2c648": {
+                "Name": "clab-nca-three-node-H2",
+                "EndpointID": "d4c8ac89d67d696027ec70e9ee019b88f0f39343b76edc48bc7e818c21eb67b0",
+                "MacAddress": "e2:47:dd:51:90:5e",
+                "IPv4Address": "172.20.20.4/24",
+                "IPv6Address": "3fff:172:20:20::4/64"
+            }
+        },
+        "Status": {
+            "IPAM": {
+                "Subnets": {
+                    "172.20.20.0/24": {
+                        "IPsInUse": 8,
+                        "DynamicIPsAvailable": 248
+                    },
+                    "3fff:172:20:20::/64": {
+                        "IPsInUse": 7,
+                        "DynamicIPsAvailable": 18446744073709551609
+                    }
+                }
+            }
+        }
+    }
+]
