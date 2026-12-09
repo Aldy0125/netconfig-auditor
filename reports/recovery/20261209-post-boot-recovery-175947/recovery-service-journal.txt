@@ -1,0 +1,73 @@
+Dec 09 17:59:47 LAPTOP-6SROEU3S systemd[1]: Starting nca-recovery.service - NetConfig Auditor Automatic Network Recovery...
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:47+07:00] ===== NETCONFIG AUDITOR AUTOMATIC RECOVERY =====
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:47+07:00] Checking Docker availability
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:47+07:00] Docker is ready
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:47+07:00] Validating topology
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95449]: 17:59:47 INFO Parsing & checking topology file=nca-three-node.clab.yml
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95449]: 17:59:47 INFO Topology is valid name=nca-three-node nodes=5 links=4
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:47+07:00] Reconciling Containerlab topology
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: 17:59:47 INFO Containerlab started version=0.83.0
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: 17:59:47 INFO Parsing & checking topology file=nca-three-node.clab.yml
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: 17:59:47 INFO Creating lab directory path=/home/aldy_putra_manurung/netconfig-auditor/topology/three-node/clab-nca-three-node
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: 17:59:47 INFO Adding host entries path=/etc/hosts
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: 17:59:47 INFO Adding SSH config for nodes path=/etc/ssh/ssh_config.d/clab-nca-three-node.conf
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: 17:59:47 INFO Apply summary
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: ╭────────────┬─────────╮
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: │   Action   │ Details │
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: ├────────────┼─────────┤
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: │ no changes │ -       │
+Dec 09 17:59:47 LAPTOP-6SROEU3S nca-recovery[95470]: ╰────────────┴─────────╯
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ╭────────────────────────┬───────────────────────────────────────────┬─────────┬───────────────────╮
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │          Name          │                 Kind/Image                │  State  │   IPv4/6 Address  │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │ clab-nca-three-node-H1 │ linux                                     │ running │ 172.20.20.3       │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │                        │ nca-network-host:1.0                      │         │ 3fff:172:20:20::3 │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │ clab-nca-three-node-H2 │ linux                                     │ running │ 172.20.20.4       │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │                        │ nca-network-host:1.0                      │         │ 3fff:172:20:20::4 │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │ clab-nca-three-node-R1 │ frr                                       │ running │ 172.20.20.5       │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │                        │ quay.io/frrouting/frr:containerlab-10.7.1 │         │ 3fff:172:20:20::5 │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │ clab-nca-three-node-R2 │ frr                                       │ running │ 172.20.20.6       │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │                        │ quay.io/frrouting/frr:containerlab-10.7.1 │         │ 3fff:172:20:20::6 │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ├────────────────────────┼───────────────────────────────────────────┼─────────┼───────────────────┤
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │ clab-nca-three-node-R3 │ frr                                       │ running │ 172.20.20.7       │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: │                        │ quay.io/frrouting/frr:containerlab-10.7.1 │         │ 3fff:172:20:20::7 │
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95470]: ╰────────────────────────┴───────────────────────────────────────────┴─────────┴───────────────────╯
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] Waiting for all nodes
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] H1 is running
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] R1 is running
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] R2 is running
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] R3 is running
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] H2 is running
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] Waiting for data-plane interfaces
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] H1 data-plane interfaces available
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] R1 data-plane interfaces available
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] R2 data-plane interfaces available
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] R3 data-plane interfaces available
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] H2 data-plane interfaces available
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] Restoring H1 configuration
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] Restoring H2 configuration
+Dec 09 17:59:48 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:48+07:00] Verifying IPv4 configuration
+Dec 09 17:59:49 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:49+07:00] All eight data-plane IPv4 assignments verified
+Dec 09 17:59:49 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:49+07:00] Waiting for OSPF convergence
+Dec 09 17:59:49 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:49+07:00] OSPF adjacency verified: R1=1 R2=2 R3=1
+Dec 09 17:59:49 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:49+07:00] Testing H1 to H2 connectivity
+Dec 09 17:59:49 LAPTOP-6SROEU3S nca-recovery[96369]: PING 10.10.3.2 (10.10.3.2) 56(84) bytes of data.
+Dec 09 17:59:49 LAPTOP-6SROEU3S nca-recovery[96369]: 64 bytes from 10.10.3.2: icmp_seq=1 ttl=61 time=0.103 ms
+Dec 09 17:59:50 LAPTOP-6SROEU3S nca-recovery[96369]: 64 bytes from 10.10.3.2: icmp_seq=2 ttl=61 time=0.167 ms
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[96369]: 64 bytes from 10.10.3.2: icmp_seq=3 ttl=61 time=0.099 ms
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[96369]: --- 10.10.3.2 ping statistics ---
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[96369]: 3 packets transmitted, 3 received, 0% packet loss, time 2054ms
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[96369]: rtt min/avg/max/mdev = 0.099/0.123/0.167/0.031 ms
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:51+07:00] Testing H2 to H1 connectivity
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[96413]: PING 10.10.1.2 (10.10.1.2) 56(84) bytes of data.
+Dec 09 17:59:51 LAPTOP-6SROEU3S nca-recovery[96413]: 64 bytes from 10.10.1.2: icmp_seq=1 ttl=61 time=0.123 ms
+Dec 09 17:59:52 LAPTOP-6SROEU3S nca-recovery[96413]: 64 bytes from 10.10.1.2: icmp_seq=2 ttl=61 time=0.154 ms
+Dec 09 17:59:53 LAPTOP-6SROEU3S nca-recovery[96413]: 64 bytes from 10.10.1.2: icmp_seq=3 ttl=61 time=0.134 ms
+Dec 09 17:59:53 LAPTOP-6SROEU3S nca-recovery[96413]: --- 10.10.1.2 ping statistics ---
+Dec 09 17:59:53 LAPTOP-6SROEU3S nca-recovery[96413]: 3 packets transmitted, 3 received, 0% packet loss, time 2043ms
+Dec 09 17:59:53 LAPTOP-6SROEU3S nca-recovery[96413]: rtt min/avg/max/mdev = 0.123/0.137/0.154/0.012 ms
+Dec 09 17:59:53 LAPTOP-6SROEU3S nca-recovery[95406]: [2026-12-09T17:59:53+07:00] ===== NETWORK RECOVERY SUCCESS =====
+Dec 09 17:59:53 LAPTOP-6SROEU3S systemd[1]: Finished nca-recovery.service - NetConfig Auditor Automatic Network Recovery.

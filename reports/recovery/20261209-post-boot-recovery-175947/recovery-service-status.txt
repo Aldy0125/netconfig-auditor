@@ -1,0 +1,5 @@
+ActiveState=active
+SubState=exited
+Result=success
+ExecMainStartTimestamp=Wed 2026-12-09 17:59:47 +07
+ExecMainStatus=0

@@ -1114,8 +1114,28 @@ Verified results:
 - Two OSPF adjacencies in FULL state.
 - Bidirectional H1-to-H2 connectivity.
 
-Actual recovery after a complete WSL restart remains
-pending validation.
+A recovery service invocation was recorded on
+9 December 2026 at 17:59:47 +07.
+
+The same boot's monotonic journal records Docker
+starting at 6.228 seconds and the recovery service
+starting at 14402.923 seconds.
+
+The recovery service therefore ran approximately
+four hours after Docker startup and after
+multi-user.target had already become active.
+
+This evidence confirms successful recovery execution
+and network restoration, but does not prove that
+WSL startup triggered the service.
+
+Actual WSL restart verification remains pending.
+
+The post-boot recovery evidence is preserved in:
+
+`reports/recovery/20261209-post-boot-recovery-175947/`
+
+All nine evidence files passed SHA-256 verification.
 
 ### Phase 4: Automated Experiments
 

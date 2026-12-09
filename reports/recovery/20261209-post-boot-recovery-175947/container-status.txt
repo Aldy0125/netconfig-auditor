@@ -1,0 +1,5 @@
+/clab-nca-three-node-H1 running 2026-12-09T06:16:41.167195882Z always
+/clab-nca-three-node-R1 running 2026-12-09T10:07:02.609051775Z always
+/clab-nca-three-node-R2 running 2026-12-09T10:07:02.611061688Z always
+/clab-nca-three-node-R3 running 2026-12-09T10:07:02.607881957Z always
+/clab-nca-three-node-H2 running 2026-12-09T06:16:41.164942035Z always
