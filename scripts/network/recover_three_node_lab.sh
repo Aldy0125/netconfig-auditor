@@ -9,6 +9,9 @@ LOCK_FILE="/run/lock/nca-recovery.lock"
 DOCKER_WAIT=60
 NODE_WAIT=60
 OSPF_WAIT=90
+ROUTE_WAIT=90
+PING_ATTEMPTS=5
+PING_RETRY_DELAY=2
 
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
@@ -225,17 +228,72 @@ done
 
 log "OSPF adjacency verified: R1=1 R2=2 R3=1"
 
+log "Waiting for OSPF routes to enter Linux routing tables"
+
+route_installed() {
+    local container="$1"
+    local prefix="$2"
+    local output
+
+    output="$(
+        docker exec "$container" \
+            ip -4 route show exact "$prefix" 2>/dev/null
+    )" || return 1
+
+    [[ -n "$output" && "$output" == *"proto ospf"* ]]
+}
+
+route_ready=false
+
+for ((i=1; i<=ROUTE_WAIT; i++)); do
+    if route_installed clab-nca-three-node-R1 10.10.3.0/24 &&
+       route_installed clab-nca-three-node-R3 10.10.1.0/24; then
+        route_ready=true
+        break
+    fi
+
+    sleep 1
+done
+
+[[ "$route_ready" == true ]] ||
+    fail "Remote OSPF routes were not installed"
+
+log "R1 remote OSPF route verified"
+log "R3 remote OSPF route verified"
+
+wait_for_ping() {
+    local container="$1"
+    local destination="$2"
+    local label="$3"
+    local attempt
+
+    for ((attempt=1; attempt<=PING_ATTEMPTS; attempt++)); do
+        log "Testing $label connectivity: attempt $attempt/$PING_ATTEMPTS"
+
+        if timeout 15s docker exec "$container" \
+            ping -c 3 -W 2 "$destination"; then
+            return 0
+        fi
+
+        if (( attempt < PING_ATTEMPTS )); then
+            log "Connectivity not ready; retrying in ${PING_RETRY_DELAY}s"
+            sleep "$PING_RETRY_DELAY"
+        fi
+    done
+
+    return 1
+}
+
 log "Testing H1 to H2 connectivity"
 
-timeout 15s docker exec clab-nca-three-node-H1 \
-    ping -c 3 -W 2 10.10.3.2 ||
-    fail "H1 to H2 connectivity failed"
+wait_for_ping clab-nca-three-node-H1 10.10.3.2 "H1 to H2" ||
+    fail "H1 to H2 connectivity failed after retries"
 
 log "Testing H2 to H1 connectivity"
 
-timeout 15s docker exec clab-nca-three-node-H2 \
-    ping -c 3 -W 2 10.10.1.2 ||
-    fail "H2 to H1 connectivity failed"
+wait_for_ping clab-nca-three-node-H2 10.10.1.2 "H2 to H1" ||
+    fail "H2 to H1 connectivity failed after retries"
+
 
 log "===== NETWORK RECOVERY SUCCESS ====="
 
