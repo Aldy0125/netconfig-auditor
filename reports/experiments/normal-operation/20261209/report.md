@@ -9,7 +9,7 @@
 - FRRouting: 10.7.1
 - Docker: 29.9.1
 - Environment: Ubuntu 26.04.1 LTS on WSL2
-- Transport: TCP
+- Transport protocols: TCP and UDP
 - Test duration: 10 seconds per run
 - Parallel streams: 1
 - Repetitions: 5 per direction
@@ -82,8 +82,64 @@ TCP retransmissions are not a direct measurement of packet loss.
 - CPU and memory utilization were not recorded.
 - Additional UDP tests are required for jitter and packet loss.
 
-## 8. Raw Evidence
+## 8. UDP Jitter and Packet Loss Experiment
 
-Ten original iPerf3 JSON files are stored in this directory.
-Files: forward_1.json through forward_5.json,
-and reverse_1.json through reverse_5.json.
+### Methodology
+
+- Protocol: UDP
+- Target bandwidth: 100 Mbps
+- Duration: 10 seconds per run
+- Parallel streams: 1
+- Repetitions: 5 per direction
+- Forward: H1 to H2
+- Reverse: H2 to H1
+
+### Forward Results
+
+| Run | Jitter (ms) | Packet Loss (%) | Lost/Packets | Bitrate (Mbps) |
+|---:|---:|---:|---:|---:|
+| 1 | 0.016 | 0.000 | 0/13230 | 100.00 |
+| 2 | 0.032 | 0.045 | 6/13230 | 99.95 |
+| 3 | 0.073 | 0.000 | 0/13227 | 99.97 |
+| 4 | 0.054 | 0.113 | 15/13230 | 99.88 |
+| 5 | 0.035 | 0.189 | 25/13230 | 99.81 |
+
+- Average jitter: 0.042 ms
+- Average packet loss: 0.070%
+- Aggregate packet loss: 0.070%
+- Total lost datagrams: 46
+- Total datagrams reported: 66147
+- Average bitrate: 99.92 Mbps
+
+### Reverse Results
+
+| Run | Jitter (ms) | Packet Loss (%) | Lost/Packets | Bitrate (Mbps) |
+|---:|---:|---:|---:|---:|
+| 1 | 0.040 | 0.174 | 23/13231 | 99.82 |
+| 2 | 0.014 | 0.000 | 0/13231 | 99.99 |
+| 3 | 0.008 | 0.000 | 0/13231 | 99.99 |
+| 4 | 0.010 | 0.008 | 1/13231 | 99.99 |
+| 5 | 0.038 | 0.008 | 1/13231 | 99.99 |
+
+- Average jitter: 0.022 ms
+- Average packet loss: 0.038%
+- Aggregate packet loss: 0.038%
+- Total lost datagrams: 25
+- Total datagrams reported: 66155
+- Average bitrate: 99.96 Mbps
+
+### UDP Analysis
+
+The forward direction recorded average jitter of 0.042 ms and average packet loss of 0.070%.
+
+The reverse direction recorded average jitter of 0.022 ms and average packet loss of 0.038%.
+
+The measured packet loss was low but non-zero. These results represent the virtualized WSL2 laboratory.
+
+## 9. Raw Evidence
+
+TCP evidence: five forward and five reverse JSON files.
+
+UDP evidence: five forward and five reverse JSON files stored in the udp/ subdirectory.
+
+The SHA-256 hashes of all copied raw evidence files were verified against their source files.
