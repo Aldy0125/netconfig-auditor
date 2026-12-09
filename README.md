@@ -1053,7 +1053,7 @@ Remaining:
 ### Phase 4: Automated Experiments
 
 - [x] Normal Operation TCP throughput baseline: five forward and five reverse runs.
-- [ ] Normal Operation UDP jitter and packet-loss measurement.
+- [x] Normal Operation UDP jitter and packet-loss measurement: five forward and five reverse runs.
 - [ ] High traffic load testing.
 - [ ] Configuration drift testing.
 - [ ] Network failure testing.
@@ -1091,7 +1091,33 @@ Raw JSON evidence and the detailed experiment report are stored in:
 
 `reports/experiments/normal-operation/20261209/`
 
-The directory contains ten original iPerf3 JSON files and `report.md`.
+The directory contains:
+- Ten TCP iPerf3 JSON files.
+- Ten UDP iPerf3 JSON files in the `udp/` subdirectory.
+- The detailed `report.md` experiment report.
+
+#### UDP Baseline Results
+
+UDP test parameters:
+- Target bitrate: 100 Mbps.
+- Duration: 10 seconds per run.
+- Repetitions: 5 per direction.
+- Parallel streams: 1.
+
+| Parameter | H1 to H2 | H2 to H1 |
+|---|---:|---:|
+| Average jitter | 0.042 ms | 0.022 ms |
+| Average packet loss | 0.070% | 0.038% |
+| Aggregate packet loss | 0.070% | 0.038% |
+| Lost datagrams | 46 | 25 |
+| Average bitrate | 99.92 Mbps | 99.96 Mbps |
+
+The UDP tests recorded low but non-zero packet loss.
+The results describe the virtualized WSL2 laboratory,
+not physical network performance.
+
+All 20 raw JSON evidence files were copied into the repository
+and verified against their original SHA-256 hashes.
 
 ### Phase 5: Final Integration
 
