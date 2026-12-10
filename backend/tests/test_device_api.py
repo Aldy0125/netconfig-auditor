@@ -5,12 +5,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.app.main import app
+from backend.app.main import app, require_api_token
 
 
 class TestDeviceAPI(unittest.TestCase):
 
     def setUp(self):
+        app.dependency_overrides[require_api_token] = lambda: None
         self.temp_dir = tempfile.TemporaryDirectory()
         self.manifest_path = Path(self.temp_dir.name) / "devices.json"
 
@@ -29,6 +30,7 @@ class TestDeviceAPI(unittest.TestCase):
         )
 
     def tearDown(self):
+        app.dependency_overrides.pop(require_api_token, None)
         self.client.close()
 
         if self.had_previous_path:

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.app.main import app
+from backend.app.main import app, require_api_token
 from scripts.config_audit.backup import (
     BackupRepository,
     DEFAULT_CONFIG_FILES,
@@ -14,6 +14,7 @@ from scripts.config_audit.backup import (
 class TestBackupAPI(unittest.TestCase):
 
     def setUp(self):
+        app.dependency_overrides[require_api_token] = lambda: None
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
         self.backups_root = self.root / "backups"
@@ -29,6 +30,7 @@ class TestBackupAPI(unittest.TestCase):
         )
 
     def tearDown(self):
+        app.dependency_overrides.pop(require_api_token, None)
         self.client.close()
 
         if self.had_previous_root:

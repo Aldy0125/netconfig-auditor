@@ -5,12 +5,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from backend.app.main import app
+from backend.app.main import app, require_api_token
 
 
 class TestAuditHistoryAPI(unittest.TestCase):
 
     def setUp(self):
+        app.dependency_overrides[require_api_token] = lambda: None
         self.temp_dir = tempfile.TemporaryDirectory()
         self.reports_root = Path(self.temp_dir.name) / "reports"
         self.reports_root.mkdir()
@@ -25,6 +26,7 @@ class TestAuditHistoryAPI(unittest.TestCase):
         )
 
     def tearDown(self):
+        app.dependency_overrides.pop(require_api_token, None)
         self.client.close()
 
         if self.had_previous_root:

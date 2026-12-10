@@ -1,12 +1,18 @@
 import json
+import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from scripts.config_audit.backup import BackupError, BackupRepository
+
+from backend.app.experiments import ExperimentDataError, load_public_experiment
 
 from scripts.config_audit.history import (
     AuditHistoryError,
@@ -19,6 +25,61 @@ app = FastAPI(
     description="Network Configuration Auditing and Automation API",
     version="1.0.0",
 )
+
+
+_allowed_origins = {
+    origin.strip()
+    for origin in os.environ.get(
+        "NETCONFIG_CORS_ORIGINS",
+        (
+            "http://127.0.0.1:5173,"
+            "http://localhost:5173,"
+            "https://dashboard.alldyputra.my.id"
+        ),
+    ).split(",")
+    if origin.strip()
+}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=sorted(_allowed_origins),
+    allow_credentials=False,
+    allow_methods=["GET", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type"],
+)
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_api_token(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(
+        bearer_scheme
+    ),
+):
+    expected_token = os.environ.get("NETCONFIG_API_TOKEN")
+
+    if not expected_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Private API authentication is not configured.",
+        )
+
+    if (
+        credentials is None
+        or credentials.scheme.lower() != "bearer"
+        or not secrets.compare_digest(
+            credentials.credentials,
+            expected_token,
+        )
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Valid bearer authentication is required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
 
 
 class DashboardStatusCounts(BaseModel):
@@ -198,6 +259,39 @@ def load_device_manifest(request: Request) -> list[DeviceManifestItem]:
     return manifest.devices
 
 
+@app.get(
+    "/api/public/experiments/normal-operation",
+    tags=["Public Experiments"],
+)
+def public_normal_operation_experiment():
+    try:
+        return load_public_experiment()
+    except ExperimentDataError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Experiment data is temporarily unavailable.",
+        ) from exc
+
+
+@app.get(
+    "/api/public/summary",
+    tags=["Public Dashboard"],
+)
+def public_dashboard_summary(request: Request):
+    summary = dashboard_summary(request)
+
+    # Explicit public allowlist: never expose device identifiers,
+    # configuration hashes, report paths, or raw audit records.
+    return {
+        "total_audits": summary.total_audits,
+        "status_counts": summary.status_counts.model_dump(),
+        "average_compliance_score_percent":
+            summary.average_compliance_score_percent,
+        "devices_with_history": summary.devices_with_history,
+        "latest_audit_at": summary.latest_audit_at,
+    }
+
+
 @app.get("/health", tags=["Health"])
 def health_check():
     return {
@@ -210,6 +304,7 @@ def health_check():
     "/api/v1/dashboard/summary",
     response_model=DashboardSummaryResponse,
     tags=["Dashboard"],
+    dependencies=[Depends(require_api_token)],
 )
 def dashboard_summary(request: Request) -> DashboardSummaryResponse:
     repository = get_history_repository(request)
@@ -252,6 +347,7 @@ def dashboard_summary(request: Request) -> DashboardSummaryResponse:
     "/api/v1/audits",
     response_model=AuditHistoryListResponse,
     tags=["Audits"],
+    dependencies=[Depends(require_api_token)],
 )
 def list_audits(
     request: Request,
@@ -300,6 +396,7 @@ def list_audits(
     "/api/v1/audits/{device}/{run_id}",
     response_model=AuditDetailResponse,
     tags=["Audits"],
+    dependencies=[Depends(require_api_token)],
 )
 def get_audit_detail(
     device: str,
@@ -340,6 +437,7 @@ def get_audit_detail(
     "/api/v1/devices",
     response_model=DeviceListResponse,
     tags=["Devices"],
+    dependencies=[Depends(require_api_token)],
 )
 def list_devices(request: Request) -> DeviceListResponse:
     devices = load_device_manifest(request)
@@ -359,6 +457,7 @@ def list_devices(request: Request) -> DeviceListResponse:
     "/api/v1/devices/{device}",
     response_model=DeviceResponse,
     tags=["Devices"],
+    dependencies=[Depends(require_api_token)],
 )
 def get_device(
     device: str,
@@ -385,6 +484,7 @@ def get_device(
     "/api/v1/backups",
     response_model=BackupListResponse,
     tags=["Backups"],
+    dependencies=[Depends(require_api_token)],
 )
 def list_backups(
     request: Request,

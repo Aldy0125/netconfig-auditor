@@ -1222,3 +1222,107 @@ a {
   .topbar-avatar { display: none; }
   .app-footer { flex-direction: column; gap: 5px; }
 }
+
+/* Network Performance */
+
+.performance-panel {
+  margin-bottom: 18px;
+}
+
+.performance-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 12px;
+  color: var(--navy);
+  font-size: 11px;
+}
+
+.performance-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.performance-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+  background: #f8faff;
+  border: 1px solid #edf2fa;
+  border-radius: 9px;
+}
+
+.performance-stat span {
+  color: #8796ac;
+  font-size: 9px;
+}
+
+.performance-stat strong {
+  color: var(--navy);
+  font-size: 17px;
+}
+
+.performance-stat small {
+  color: #96a2b6;
+  font-size: 9px;
+}
+
+.performance-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.performance-chart-card {
+  min-width: 0;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.performance-chart-card h3 {
+  margin: 0 0 8px;
+  color: var(--navy);
+  font-size: 11px;
+}
+
+.performance-method {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  color: #7887a0;
+  font-size: 9px;
+}
+
+.performance-method span {
+  padding: 7px 9px;
+  background: #f7faff;
+  border: 1px solid #edf2fa;
+  border-radius: 7px;
+}
+
+.performance-disclaimer {
+  padding: 11px;
+  margin-top: 13px;
+  color: #8c713c;
+  background: #fffaf0;
+  border: 1px solid #f3e9d2;
+  border-radius: 9px;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.performance-error {
+  color: #ce5c62;
+  font-size: 11px;
+}
+
+@media (max-width: 650px) {
+  .performance-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}

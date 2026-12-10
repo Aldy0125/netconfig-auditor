@@ -182,6 +182,28 @@ class TestAuditHistoryRepository(unittest.TestCase):
 
             self.assertEqual(records, [])
 
+    def test_non_audit_json_is_ignored(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+
+            self.write_report(
+                root,
+                "audit/report.json",
+                make_report(),
+            )
+
+            experiment = root / "experiments/forward_1.json"
+            experiment.parent.mkdir(parents=True, exist_ok=True)
+            experiment.write_text(
+                json.dumps({"throughput_mbps": 100.0}),
+                encoding="utf-8",
+            )
+
+            records = AuditHistoryRepository(root).list_records()
+
+            self.assertEqual(len(records), 1)
+            self.assertEqual(records[0].report_path, "audit/report.json")
+
     def test_invalid_json_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

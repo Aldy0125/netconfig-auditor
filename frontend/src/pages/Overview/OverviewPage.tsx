@@ -12,25 +12,19 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import BackupSummary from '../../components/dashboard/BackupSummary'
+import NetworkPerformance from '../../components/dashboard/NetworkPerformance'
 import MetricCards from '../../components/dashboard/MetricCards'
 import ComplianceSummary from '../../components/dashboard/ComplianceSummary'
-import DeviceInventory from '../../components/dashboard/DeviceInventory'
 import NetworkTopology from '../../components/dashboard/NetworkTopology'
-import RecentAuditResults from '../../components/dashboard/RecentAuditResults'
 
 import {
-  getAudits,
-  getBackups,
-  getDashboardSummary,
-  getDevices,
+  getPublicDashboardSummary,
+  getPublicExperiment,
 } from '../../services/api'
 
 import type {
-  AuditListResponse,
-  BackupListResponse,
   DashboardSummary,
-  DeviceListResponse,
+  PublicExperimentResponse,
 } from '../../types/api'
 
 function formatDate(value: string | null | undefined) {
@@ -90,11 +84,12 @@ const workspaces = [
   },
 ]
 
+const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
+
 export default function OverviewPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
-  const [audits, setAudits] = useState<AuditListResponse | null>(null)
-  const [devices, setDevices] = useState<DeviceListResponse | null>(null)
-  const [backups, setBackups] = useState<BackupListResponse | null>(null)
+  const [experiment, setExperiment] = useState<PublicExperimentResponse | null>(null)
+  const [experimentError, setExperimentError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [errors, setErrors] = useState<string[]>([])
 
@@ -103,10 +98,8 @@ export default function OverviewPage() {
 
     async function loadDashboard() {
       const results = await Promise.allSettled([
-        getDashboardSummary(),
-        getAudits(5, 0),
-        getDevices(),
-        getBackups(5, 0),
+        getPublicDashboardSummary(),
+        getPublicExperiment(),
       ])
 
       if (!active) return
@@ -120,21 +113,9 @@ export default function OverviewPage() {
       }
 
       if (results[1].status === 'fulfilled') {
-        setAudits(results[1].value)
+        setExperiment(results[1].value)
       } else {
-        failures.push(`Audit history: ${errorMessage(results[1].reason)}`)
-      }
-
-      if (results[2].status === 'fulfilled') {
-        setDevices(results[2].value)
-      } else {
-        failures.push(`Device inventory: ${errorMessage(results[2].reason)}`)
-      }
-
-      if (results[3].status === 'fulfilled') {
-        setBackups(results[3].value)
-      } else {
-        failures.push(`Backup history: ${errorMessage(results[3].reason)}`)
+        setExperimentError(errorMessage(results[1].reason))
       }
 
       setErrors(failures)
@@ -183,28 +164,20 @@ export default function OverviewPage() {
       <MetricCards summary={summary} loading={loading} />
 
       <div className="dashboard-grid topology-grid">
-        <NetworkTopology devices={devices} />
+        <NetworkTopology devices={null} />
 
 
         <ComplianceSummary summary={summary} />
       </div>
 
-      <div className="dashboard-grid detail-grid">
-        <RecentAuditResults
-          audits={audits?.items ?? []}
-          loading={loading}
-          formatDate={formatDate}
-        />
-
-        <DeviceInventory devices={devices} loading={loading} />
-      </div>
-
-      <BackupSummary
-        backups={backups}
+      <NetworkPerformance
+        data={experiment}
         loading={loading}
-        formatDate={formatDate}
+        error={experimentError}
       />
 
+      {!isPublicMode && (
+        <>
       <section className="workspace-section">
         <div className="section-heading">
           <div>
@@ -227,6 +200,8 @@ export default function OverviewPage() {
           ))}
         </div>
       </section>
+        </>
+      )}
     </div>
   )
 }

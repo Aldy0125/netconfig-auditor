@@ -361,6 +361,29 @@ class AuditHistoryRepository:
             try:
                 content = path.read_text(encoding="utf-8")
                 report = json.loads(content)
+
+                # Ignore valid JSON documents that are not audit reports.
+                # Once an audit signature is present, strict validation applies.
+                evidence_namespaces = {"experiments", "recovery"}
+
+                if relative_path.split("/", 1)[0] in evidence_namespaces:
+                    continue
+
+                if (
+                    isinstance(report, dict)
+                    and not any(
+                        key in report
+                        for key in (
+                            "schema_version",
+                            "audit",
+                            "configuration",
+                            "result",
+                            "hashes",
+                        )
+                    )
+                ):
+                    continue
+
                 record = _parse_report(report, relative_path)
 
             except (OSError, UnicodeError, json.JSONDecodeError,

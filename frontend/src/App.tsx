@@ -12,12 +12,16 @@ import MainLayout from './layouts/MainLayout'
 import OverviewPage from './pages/Overview/OverviewPage'
 import WorkspacePage from './pages/WorkspacePage'
 
+const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
+
 export default function App() {
   return (
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<OverviewPage />} />
 
+        {!isPublicMode && (
+          <>
         <Route
           path="infrastructure"
           element={
@@ -89,6 +93,9 @@ export default function App() {
             />
           }
         />
+
+          </>
+        )}
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

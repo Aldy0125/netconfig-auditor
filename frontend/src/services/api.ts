@@ -3,10 +3,15 @@ import type {
   BackupListResponse,
   DashboardSummary,
   DeviceListResponse,
+  PublicExperimentResponse,
 } from '../types/api'
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ?? ''
+).replace(/\/+$/, '')
+
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: { Accept: 'application/json' },
   })
 
@@ -29,6 +34,9 @@ async function getJson<T>(path: string): Promise<T> {
 
 export const getDashboardSummary = () =>
   getJson<DashboardSummary>('/api/v1/dashboard/summary')
+
+export const getPublicDashboardSummary = () =>
+  getJson<DashboardSummary>('/api/public/summary')
 
 export const getAudits = (limit = 5, offset = 0) =>
   getJson<AuditListResponse>(
@@ -57,3 +65,9 @@ export const getBackups = (
 
 export const getDevice = (name: string) =>
   getJson(`/api/v1/devices/${encodeURIComponent(name)}`)
+
+
+export const getPublicExperiment = () =>
+  getJson<PublicExperimentResponse>(
+    '/api/public/experiments/normal-operation',
+  )

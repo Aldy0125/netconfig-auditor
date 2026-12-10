@@ -74,3 +74,39 @@ export interface BackupListResponse {
   limit: number
   offset: number
 }
+
+
+export interface ExperimentMetricSummary {
+  mean: number
+  stddev: number
+  min: number
+  max: number
+}
+
+export interface PublicExperimentDirection {
+  throughput_mbps: ExperimentMetricSummary
+  retransmissions_total?: number
+  jitter_ms?: ExperimentMetricSummary
+  packet_loss_percent?: ExperimentMetricSummary
+  lost_packets_total?: number
+  reported_packets_total?: number
+}
+
+export interface PublicExperimentResponse {
+  experiment: string
+  date: string
+  environment: string
+  topology: string
+  duration_seconds: number
+  repetitions_per_direction: number
+  protocols: {
+    tcp: {
+      forward: PublicExperimentDirection
+      reverse: PublicExperimentDirection
+    }
+    udp: {
+      forward: PublicExperimentDirection
+      reverse: PublicExperimentDirection
+    }
+  }
+}

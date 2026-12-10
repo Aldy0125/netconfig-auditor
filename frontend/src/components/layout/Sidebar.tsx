@@ -32,6 +32,8 @@ const navigation: {
   { label: 'Version Control', path: '/version-control', icon: GitBranch },
 ]
 
+const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
+
 export default function Sidebar({
   isMobileOpen,
   onClose,
@@ -64,7 +66,9 @@ export default function Sidebar({
       <div className="sidebar-section-label">MAIN WORKSPACE</div>
 
       <nav className="sidebar-nav">
-        {navigation.map(({ label, path, icon: Icon }) => (
+        {navigation
+          .filter(({ path }) => !isPublicMode || path === '/')
+          .map(({ label, path, icon: Icon }) => (
           <NavLink
             key={path}
             to={path}
