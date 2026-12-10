@@ -6,9 +6,9 @@
 
 NetConfig Auditor is a network configuration automation and auditing platform designed to manage, validate, monitor configuration consistency, and maintain network infrastructure through an Infrastructure as Code (IaC) approach.
 
-The project combines Python-based automation, Ansible, FRRouting, Containerlab, FastAPI, and React to provide a structured workflow for network configuration management, compliance auditing, backup and restoration, automated testing, and version control.
+The platform combines Python, Ansible, FRRouting, Containerlab, FastAPI, and React to support configuration management, compliance auditing, backup integrity verification, network performance experiments, and version control.
 
-The platform is developed as an academic engineering project with an emphasis on reproducibility, configuration integrity, automation safety, and evidence-based network validation.
+Developed as an academic engineering project, NetConfig Auditor emphasizes reproducibility, configuration integrity, automation safety, and evidence-based network validation.
 
 ---
 
@@ -18,20 +18,18 @@ The platform is developed as an academic engineering project with an emphasis on
 - [Project Objectives](#project-objectives)
 - [Key Features](#key-features)
 - [System Architecture](#system-architecture)
-- [Overview Dashboard](#overview-dashboard)
-- [Technology Stack](#technology-stack)
+- [Public Dashboard](#public-dashboard)
 - [Network Topology](#network-topology)
-- [Automatic Network Recovery](#automatic-network-recovery)
+- [Network Performance Experiments](#network-performance-experiments)
+- [Technology Stack](#technology-stack)
 - [Repository Structure](#repository-structure)
-- [System Requirements](#system-requirements)
 - [Installation and Setup](#installation-and-setup)
 - [Running the Application](#running-the-application)
 - [API Documentation](#api-documentation)
-- [Backup API](#backup-api)
-- [Core Automation Engine](#core-automation-engine)
+- [API Authentication and Security](#api-authentication-and-security)
+- [Cloudflare Tunnel Deployment](#cloudflare-tunnel-deployment)
 - [Backup and Restoration](#backup-and-restoration)
 - [Testing](#testing)
-- [Security Considerations](#security-considerations)
 - [Current Development Status](#current-development-status)
 - [Development Roadmap](#development-roadmap)
 
@@ -43,9 +41,7 @@ Network infrastructure requires consistent configuration, reliable validation, a
 
 Manual configuration increases the risk of human error, configuration drift, inconsistent device settings, and difficult recovery procedures.
 
-NetConfig Auditor addresses these challenges through an integrated network automation and auditing workflow.
-
-The system uses a desired-state approach to compare intended network configurations against actual configuration evidence collected from network devices.
+NetConfig Auditor addresses these challenges through a desired-state auditing workflow.
 
 The auditing process includes:
 
@@ -58,13 +54,11 @@ The auditing process includes:
 7. Detect configuration drift.
 8. Evaluate compliance.
 9. Generate audit reports.
-10. Store historical evidence.
+10. Maintain historical evidence.
 
-The project focuses on network automation and Infrastructure as Code rather than general-purpose network monitoring.
+The platform focuses on network automation and Infrastructure as Code rather than general-purpose network monitoring.
 
 ## Project Objectives
-
-The primary objectives are:
 
 - Automate network device configuration.
 - Implement Infrastructure as Code.
@@ -77,26 +71,16 @@ The primary objectives are:
 
 ## Key Features
 
-The project covers six major areas.
-
 ### 1. Automated Configuration
-
-Automates network configuration tasks using Python and Ansible.
-
-Capabilities include:
 
 - Automated device access through SSH.
 - FRRouting configuration verification.
 - Running configuration collection.
 - Evidence collection.
 - Backup collection.
-- Controlled automation workflows.
+- Controlled automation workflows using Ansible.
 
 ### 2. Infrastructure as Code
-
-Defines network infrastructure through declarative configuration files.
-
-Components include:
 
 - Containerlab topology definitions.
 - Device inventory.
@@ -106,10 +90,6 @@ Components include:
 
 ### 3. Configuration Validation
 
-Validates actual network configurations against the desired state.
-
-Core capabilities:
-
 - Configuration normalization.
 - Canonical SHA-256 hashing.
 - Configuration comparison.
@@ -117,70 +97,70 @@ Core capabilities:
 - Drift detection.
 - Compliance evaluation.
 - JSON audit report generation.
-- Audit history management.
+- Historical audit management.
 
 ### 4. Backup and Restoration
 
-Provides secure configuration backup and recovery capabilities.
-
-Implemented components:
-
 - Filesystem backup.
-- Combined filesystem and runtime backup.
+- Filesystem and runtime backup.
 - Backup manifest generation.
 - SHA-256 checksum generation.
 - Backup integrity verification.
 - Sandbox configuration restoration.
 - Protection against accidental backup overwrites.
 
-### 5. Automated Testing
+### 5. Automated Network Testing
 
-Supports automated testing of network configuration and infrastructure behavior.
-
-Testing areas include:
-
-- Configuration consistency.
-- Configuration validation.
+- Configuration consistency testing.
 - Drift detection.
-- Backup integrity.
+- Backup integrity testing.
 - Restoration validation.
-- Network performance evaluation.
-- Failure and recovery scenarios.
+- TCP throughput measurement.
+- UDP jitter and packet-loss measurement.
+- Network failure and recovery experiments.
 
-### 6. Version Control
+### 6. Public Dashboard
 
-Uses Git and GitHub to manage project source code, network configuration definitions, and implementation history.
+The React dashboard provides a public-facing interface for displaying:
 
-Capabilities include:
+- Historical compliance summary.
+- Audit distribution.
+- Network performance results.
+- TCP and UDP experiment metrics.
+- Network topology context.
 
-- Repository management.
-- Commit history.
-- Change tracking.
-- Configuration versioning.
-- Source code collaboration.
+Public dashboard data is retrieved through dedicated sanitized API endpoints.
+
+### 7. Version Control
+
+Git and GitHub manage project source code, configuration definitions, and implementation history.
 
 ---
 
 ## System Architecture
 
-NetConfig Auditor uses a modular architecture consisting of a frontend, backend, automation engine, network infrastructure, and version control.
+NetConfig Auditor uses a modular architecture consisting of frontend, backend, automation engine, network infrastructure, and data storage.
 
 ### High-Level Architecture
 
 ```mermaid
 flowchart TB
-    USER["Project Team / User"]
+    USER["Public Users / Administrators"]
 
-    subgraph FRONTEND["Frontend Layer"]
-        REACT["React 19"]
-        VITE["Vite"]
-        CHART["Recharts"]
+    subgraph PUBLIC["Public Access Layer"]
+        VERCEL["React Dashboard - Vercel"]
     end
 
-    subgraph BACKEND["Backend Layer"]
+    subgraph EDGE["Cloudflare Layer"]
+        DNS["Cloudflare DNS"]
+        WAF["Cloudflare Security Rules"]
+        TUNNEL["Cloudflare Tunnel"]
+    end
+
+    subgraph BACKEND["Backend Layer - Ubuntu WSL"]
         API["FastAPI REST API"]
-        PYDANTIC["Pydantic Validation"]
-        SERVICE["API Services"]
+        AUTH["Bearer Authentication"]
+        SYSTEMD["systemd Services"]
     end
 
     subgraph ENGINE["Core Automation Engine"]
@@ -191,53 +171,47 @@ flowchart TB
         COMPLIANCE["Compliance Engine"]
         REPORT["Audit Report Generator"]
         BACKUP["Backup Engine"]
-        RESTORE["Restoration Engine"]
     end
 
-    subgraph NETWORK["Network Automation"]
+    subgraph NETWORK["Network Infrastructure"]
         ANSIBLE["Ansible"]
-        SSH["SSH"]
-        FRR["FRRouting Routers"]
         LAB["Containerlab"]
+        FRR["FRRouting Routers"]
     end
 
-    subgraph STORAGE["Data and Evidence"]
+    subgraph STORAGE["Evidence and Storage"]
         REPORTS["Audit Reports"]
         BACKUPS["Backup Repository"]
-        RAW["Raw Network Evidence"]
-        MANIFEST["Device Manifest"]
+        EXPERIMENTS["Experiment Evidence"]
     end
 
-    GIT["Git / GitHub"]
+    GITHUB["Git / GitHub"]
 
-    USER --> REACT
-    REACT --> VITE
-    VITE --> API
-    API --> PYDANTIC
-    PYDANTIC --> SERVICE
-    SERVICE --> REPORTS
-    SERVICE --> MANIFEST
+    USER --> VERCEL
+    VERCEL --> DNS
+    DNS --> WAF
+    WAF --> TUNNEL
+    TUNNEL --> API
+    SYSTEMD --> API
+    API --> AUTH
+    AUTH --> REPORTS
+    API --> EXPERIMENTS
 
-    ANSIBLE --> SSH
-    SSH --> FRR
+    ANSIBLE --> FRR
     LAB --> FRR
-
-    FRR --> RAW
-    RAW --> NORMALIZER
+    FRR --> NORMALIZER
     NORMALIZER --> HASH
     HASH --> DIFF
     DIFF --> DRIFT
     DRIFT --> COMPLIANCE
     COMPLIANCE --> REPORT
     REPORT --> REPORTS
-
     BACKUP --> BACKUPS
-    BACKUPS --> RESTORE
 
-    GIT --> USER
+    GITHUB --> VERCEL
 ```
 
-The diagram represents the logical project architecture. Not every component is currently connected through the REST API.
+The diagram represents the logical architecture. Not every project component is currently connected through the REST API.
 
 ### Configuration Audit Workflow
 
@@ -247,7 +221,7 @@ flowchart TD
     B --> C["FRRouting Devices"]
     C --> D["Collect Running Configuration"]
     D --> E["Normalize Configuration"]
-    E --> F["Generate SHA-256 Hash"]
+    E --> F["Generate SHA-256"]
     F --> G["Compare Desired and Actual State"]
     G --> H["Detect Configuration Drift"]
     H --> I["Evaluate Compliance"]
@@ -257,98 +231,50 @@ flowchart TD
     L --> M["React Dashboard"]
 ```
 
+### Deployment Architecture
+
+The backend is currently deployed on Ubuntu 24.04 through WSL2.
+
+| Component | Deployment |
+|---|---|
+| Frontend | Vercel deployment pending |
+| Backend | FastAPI on Ubuntu WSL2 |
+| Backend process management | systemd |
+| Public API hostname | `api.alldyputra.my.id` |
+| Public connectivity | Cloudflare Tunnel |
+| API security | Bearer Authentication and Cloudflare WAF |
+| Source control | GitHub |
+
+The dashboard custom domain is planned as `dashboard.alldyputra.my.id`.
+
 ---
 
-## Overview Dashboard
+## Public Dashboard
 
-The Overview page combines dashboard data from the FastAPI backend.
-It uses independent API requests so that one failed request does not
-prevent other available dashboard data from being displayed.
+The Overview page uses dedicated public API endpoints.
 
 ### Dashboard Components
 
 | Component | Responsibility |
 |---|---|
-| `MetricCards.tsx` | Displays total audits, compliant configurations, detected drift, and devices with audit history. |
-| `NetworkTopology.tsx` | Presents the declared network device topology and inventory context. |
-| `ComplianceSummary.tsx` | Displays historical audit distribution, average compliance score, status counts, and total audits. |
-| `RecentAuditResults.tsx` | Displays recent audit records, result status, change count, timestamp, and links to audit details. |
-| `DeviceInventory.tsx` | Displays registered devices, management IP addresses, connection status, and infrastructure navigation. |
-| `BackupSummary.tsx` | Displays backup metrics, latest backup information, integrity status, and backup history. |
+| `MetricCards.tsx` | Audit and compliance metrics |
+| `NetworkTopology.tsx` | Declared network topology context |
+| `ComplianceSummary.tsx` | Historical audit distribution |
+| `RecentAuditResults.tsx` | Recent audit information |
+| `DeviceInventory.tsx` | Declared device inventory |
+| `BackupSummary.tsx` | Backup information |
+| `NetworkPerformance.tsx` | TCP and UDP performance metrics |
 
-Device Inventory and Backup Summary are implemented as separate
-dashboard components. `OverviewPage.tsx` coordinates their data
-through the existing device and backup API responses.
+### Public Data Sources
 
-### Layout and Navigation
+The Overview page retrieves:
 
-- `MainLayout.tsx` provides the application shell.
-- `Sidebar.tsx` provides desktop navigation and the mobile navigation drawer.
-- `Topbar.tsx` displays the current workspace title and mobile menu control.
-- The mobile navigation drawer opens from the right and closes through
-  its close button, overlay, or navigation selection.
+- `/api/public/summary`
+- `/api/public/experiments/normal-operation`
 
-### Dashboard Data Sources
+Public endpoints return sanitized information rather than raw configuration evidence, device credentials, or private audit records.
 
-The Overview page requests:
-
-- `/api/v1/dashboard/summary`
-- `/api/v1/audits`
-- `/api/v1/devices`
-- `/api/v1/backups`
-
-The page uses `Promise.allSettled()` to handle individual request
-failures and displays available data alongside API warnings.
-
-The current dashboard uses declared device inventory data.
-It does not claim that declared topology represents verified
-live network connectivity.
-
----
-
-## Technology Stack
-
-### Frontend
-
-| Technology | Version |
-|---|---|
-| React | 19.3.1 |
-| React DOM | 19.3.1 |
-| TypeScript | 6.0.3 |
-| Vite | 8.4.1 |
-| Node.js | 24.22.3 |
-| NPM | 11.12.1 |
-| Tailwind CSS | 4.3.5 |
-| Recharts | 3.11.3 |
-| Lucide React | 1.87.0 |
-| React Router DOM | 7.18.7 |
-
-### Backend
-
-| Technology | Version |
-|---|---|
-| Python | 3.14.4 |
-| FastAPI | 0.165.0 |
-| Uvicorn | 0.55.0 |
-| Pydantic | 2.14.4 |
-| HTTPX2 | 2.17.0 |
-
-### Network Automation and Infrastructure
-
-| Technology | Version |
-|---|---|
-| Ubuntu WSL2 | 24.04 |
-| Docker Engine | 29.9.1 (verified WSL2 runtime) |
-| Ansible Core | 2.21.6 |
-| FRRouting | 10.7.1 |
-| PyYAML | 6.0.4 |
-| Containerlab | 0.83.0 |
-| iPerf3 | 3.17.1 |
-
-### Version Control
-
-- Git
-- GitHub
+The current device inventory represents declared manifest information, not verified live connectivity.
 
 ---
 
@@ -358,10 +284,10 @@ The primary laboratory topology consists of three FRRouting routers and two Linu
 
 ```mermaid
 flowchart LR
-    H1["H1<br/>Linux Host"] --- R1["R1<br/>FRRouting"]
-    R1 --- R2["R2<br/>FRRouting"]
-    R2 --- R3["R3<br/>FRRouting"]
-    R3 --- H2["H2<br/>Linux Host"]
+    H1["H1 - Linux Host"] --- R1["R1 - FRRouting"]
+    R1 --- R2["R2 - FRRouting"]
+    R2 --- R3["R3 - FRRouting"]
+    R3 --- H2["H2 - Linux Host"]
 ```
 
 ### Network Devices
@@ -374,51 +300,117 @@ flowchart LR
 | R3 | FRRouting | 172.20.20.7 |
 | H2 | Linux Host | 172.20.20.4 |
 
-### Data-Plane Addressing
-
-| Router | Interface | IPv4 Address |
-|---|---|---|
-| R1 | eth1 | 10.10.1.1/24 |
-| R1 | eth2 | 10.10.12.1/30 |
-| R1 | lo | 10.255.0.1/32 |
-| R2 | eth1 | 10.10.12.2/30 |
-| R2 | eth2 | 10.10.23.1/30 |
-| R2 | lo | 10.255.0.2/32 |
-| R3 | eth1 | 10.10.23.2/30 |
-| R3 | eth2 | 10.10.3.1/24 |
-| R3 | lo | 10.255.0.3/32 |
-
 ### Routing Protocol
 
-The routers use OSPF with Area 0.
+The routers use OSPF Area 0.
 
 Expected adjacencies:
 
 - R1 to R2.
 - R2 to R3.
 
-The target routing workflow includes:
+### Verified Runtime
 
-- OSPF neighbor verification.
-- OSPF route verification.
-- End-to-end connectivity testing.
-- Traceroute testing.
-- Network performance testing.
+The five-node topology was verified using Containerlab 0.83.0 and FRRouting 10.7.1.
 
-**Verified runtime (9 December 2026):** The five-node topology has been successfully deployed using Containerlab 0.83.0 and FRRouting 10.7.1.
+Recorded results include:
 
-Verified results:
+- Five running nodes.
+- Expected data-plane interface addressing.
+- OSPF R1-R2 adjacency in FULL state.
+- OSPF R2-R3 adjacency in FULL state.
+- OSPF routes installed.
+- Bidirectional H1-to-H2 connectivity.
+- Successful bidirectional traceroute.
 
-- All five nodes (H1, R1, R2, R3, H2) are running.
-- All data-plane interfaces have the expected IPv4 addressing.
-- OSPF R1-R2 adjacency reached FULL.
-- OSPF R2-R3 adjacency reached FULL.
-- OSPF routes were installed on all three routers.
-- H1-to-H2 ping: 5/5 packets received, 0% packet loss.
-- H2-to-H1 ping: 5/5 packets received, 0% packet loss.
-- Traceroute in both directions completed through four hops.
+---
 
-The separate smoke-test router uses management IP 172.20.20.2. The primary topology uses management addresses 172.20.20.3 through 172.20.20.7.
+## Network Performance Experiments
+
+NetConfig Auditor includes a public experiment reporting component.
+
+### Normal Operation Baseline
+
+**Experiment date:** 9 December 2026
+
+Environment:
+
+- Virtualized Containerlab network on WSL2.
+- Five-node topology.
+- OSPF Area 0.
+- iPerf3.
+- Five repetitions per direction.
+- Ten seconds per run.
+
+### TCP Results
+
+| Parameter | H1 to H2 | H2 to H1 |
+|---|---:|---:|
+| Average throughput | 13.392 Gbps | 11.897 Gbps |
+| Minimum throughput | 12.875 Gbps | 11.644 Gbps |
+| Maximum throughput | 13.764 Gbps | 12.071 Gbps |
+| TCP retransmissions | 157 | 0 |
+
+### UDP Results
+
+Target bitrate: 100 Mbps.
+
+| Parameter | H1 to H2 | H2 to H1 |
+|---|---:|---:|
+| Average throughput | 99.921 Mbps | 99.956 Mbps |
+| Average jitter | 0.042 ms | 0.022 ms |
+| Average packet loss | 0.070% | 0.038% |
+| Lost packets | 46 | 25 |
+
+The results represent the virtualized WSL2 laboratory environment. They should not be interpreted as physical NIC or internet capacity measurements.
+
+TCP retransmissions are not equivalent to direct packet-loss measurements.
+
+Raw JSON evidence and the detailed experiment report are maintained under:
+
+```text
+reports/experiments/normal-operation/20261209/
+```
+
+The public experiment API exposes aggregated and sanitized metrics.
+
+---
+
+## Technology Stack
+
+### Frontend
+
+| Technology | Role |
+|---|---|
+| React | User interface |
+| TypeScript | Application development |
+| Vite | Frontend development and build |
+| Tailwind CSS | Styling |
+| Recharts | Data visualization |
+| Lucide React | Interface icons |
+| React Router | Application navigation |
+
+### Backend
+
+| Technology | Role |
+|---|---|
+| Python | Backend implementation |
+| FastAPI | REST API |
+| Uvicorn | ASGI server |
+| Pydantic | Data validation |
+| HTTPX2 | Test client dependency |
+
+### Network Automation
+
+| Technology | Role |
+|---|---|
+| Ubuntu WSL2 | Development and runtime environment |
+| Docker Engine | Container runtime |
+| Containerlab | Network topology |
+| FRRouting | Routing implementation |
+| Ansible | Network automation |
+| iPerf3 | Network performance testing |
+| Git / GitHub | Version control |
 
 ---
 
@@ -430,21 +422,14 @@ netconfig-auditor/
 |-- ansible/
 |   |-- inventory/
 |   |-- playbooks/
-|       |-- verify_frr.yml
-|       |-- collect_frr_evidence.yml
-|       |-- collect_frr_backup.yml
 |
 |-- backend/
 |   |-- app/
 |   |   |-- main.py
+|   |   |-- experiments.py
 |   |-- config/
-|   |   |-- devices.json
 |   |-- tests/
 |   |-- requirements.txt
-|
-|-- backups/
-|   |-- automated/
-|   |-- smoke-test/
 |
 |-- configs/
 |
@@ -452,92 +437,39 @@ netconfig-auditor/
 |   |-- raw/
 |
 |-- frontend/
-|   |-- public/
 |   |-- src/
 |   |   |-- components/
-|   |   |   |-- dashboard/
-|   |   |   |   |-- BackupSummary.tsx
-|   |   |   |   |-- ComplianceSummary.tsx
-|   |   |   |   |-- DeviceInventory.tsx
-|   |   |   |   |-- MetricCards.tsx
-|   |   |   |   |-- NetworkTopology.tsx
-|   |   |   |   |-- RecentAuditResults.tsx
-|   |   |   |-- layout/
-|   |   |       |-- Sidebar.tsx
-|   |   |       |-- Topbar.tsx
-|   |   |-- hooks/
 |   |   |-- layouts/
-|   |   |   |-- MainLayout.tsx
 |   |   |-- pages/
-|   |   |   |-- Overview/
-|   |   |   |   |-- OverviewPage.tsx
-|   |   |   |-- WorkspacePage.tsx
 |   |   |-- services/
-|   |   |   |-- api.ts
 |   |   |-- types/
-|   |       |-- api.ts
 |   |-- package.json
-|   |-- package-lock.json
 |
 |-- reports/
+|   |-- experiments/
 |   |-- recovery/
 |
 |-- scripts/
 |   |-- config_audit/
 |   |-- network/
-|       |-- recover_three_node_lab.sh
 |
 |-- systemd/
 |   |-- nca-recovery.service
+|   |-- netconfig-auditor-api.service
 |
 |-- tests/
 |   |-- unit/
 |
 |-- topology/
-|   |-- smoke-test/
-|   |-- three-node/
 |
 |-- .gitignore
-|-- ansible.cfg.example
-```
-
----
-
-## System Requirements
-
-The primary development environment uses:
-
-- Windows 11.
-- Ubuntu 24.04 through WSL2.
-- Python 3.14.4 in the verified WSL virtual environment.
-- Node.js 24.22.3.
-- NPM 11.12.1.
-
-These versions describe the latest verified development environment.
-
-The backend requirements file retains an earlier Python 3.12.3
-baseline comment. The latest recorded WSL backend regression run
-used Python 3.14.4. Production Python compatibility has not yet
-been finalized.
-Other contributors should use compatible installed Node.js and Python
-versions and verify their local environment before running the project.
-- Docker Engine 29.10.1.
-- Ansible Core 2.21.6.
-- FRRouting 10.7.1.
-- Containerlab.
-- Visual Studio Code.
-
-The FRRouting container image used by the project is:
-
-```text
-quay.io/frrouting/frr:containerlab-10.7.1
 ```
 
 ---
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+### 1. Clone Repository
 
 ```bash
 git clone https://github.com/Aldy0125/netconfig-auditor.git
@@ -545,32 +477,23 @@ git clone https://github.com/Aldy0125/netconfig-auditor.git
 cd netconfig-auditor
 ```
 
-### 2. Prepare the Backend Environment
+### 2. Prepare Backend Environment
 
-Create the backend virtual environment:
+Create a Python virtual environment:
 
 ```bash
-mkdir -p ~/.venvs
+python3 -m venv .venv
 
-python3.14 -m venv ~/.venvs/netconfig-test
+source .venv/bin/activate
 ```
 
 Install backend dependencies:
 
 ```bash
-~/.venvs/netconfig-test/bin/python -m pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.txt
 ```
 
-### 3. Prepare the Frontend Environment
-
-Verify the frontend runtime:
-
-```bash
-node --version
-npm --version
-```
-
-The latest verified versions are Node.js 24.22.3 and NPM 11.12.1.
+### 3. Prepare Frontend Environment
 
 Navigate to the frontend directory:
 
@@ -578,37 +501,29 @@ Navigate to the frontend directory:
 cd frontend
 ```
 
-Install the locked dependencies:
+Install dependencies using the lockfile:
 
 ```bash
 npm ci
 ```
 
-Return to the project root:
+Return to the repository root:
 
 ```bash
 cd ..
 ```
 
-### 4. Network Infrastructure
+### 4. Prepare Network Infrastructure
 
 The project uses Docker and Containerlab to manage FRRouting containers.
 
-The topology definition is located at:
+Topology definitions are maintained under:
 
 ```text
-topology/three-node/nca-three-node.clab.yml
-```
-
-Network automation configurations are located in:
-
-```text
-ansible/
-configs/
 topology/
 ```
 
-Inspect the existing Docker and Containerlab state before deploying or changing the topology.
+Inspect the existing Docker and Containerlab state before deploying or modifying the network.
 
 Do not destroy existing containers or remove Docker resources without reviewing their current state.
 
@@ -616,14 +531,16 @@ Do not destroy existing containers or remove Docker resources without reviewing 
 
 ## Running the Application
 
-The backend and frontend run independently.
-
-### 1. Start the FastAPI Backend
+### 1. Start FastAPI Backend
 
 From the repository root:
 
 ```bash
-PYTHONPATH=backend ~/.venvs/netconfig-test/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+source .venv/bin/activate
+
+python -m uvicorn backend.app.main:app \
+  --host 127.0.0.1 \
+  --port 8000
 ```
 
 Backend address:
@@ -632,83 +549,109 @@ Backend address:
 http://127.0.0.1:8000
 ```
 
-Interactive API documentation:
+API documentation:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-### 2. Start the React Frontend
+Private API authentication requires a configured `NETCONFIG_API_TOKEN`.
 
-Open a second WSL terminal.
+### 2. Start React Frontend
 
-Verify that Node.js 24.22.3 and NPM 11.12.1 are available.
-
-Navigate to the frontend:
+Open another terminal:
 
 ```bash
-cd /home/aldy_putra_manurung/netconfig-auditor/frontend
-```
+cd frontend
 
-Start Vite:
-
-```bash
 npm run dev
 ```
 
 Frontend address:
 
 ```text
-http://localhost:5173/
+http://127.0.0.1:5173/
 ```
 
-### 3. Application Integration
+### 3. Frontend API Configuration
 
-Vite proxies API requests to FastAPI.
+For local development, Vite proxies API requests to FastAPI.
 
-| Request Path | Backend Target |
-|---|---|
-| `/api` | `http://127.0.0.1:8000` |
-| `/health` | `http://127.0.0.1:8000` |
+For production builds, configure:
+
+```env
+VITE_API_BASE_URL=https://api.alldyputra.my.id
+VITE_APP_MODE=public
+```
+
+These variables belong in the frontend deployment environment.
+
+Never place backend API tokens or Cloudflare Tunnel tokens in frontend environment variables.
 
 ---
 
 ## API Documentation
 
-The current FastAPI MVP exposes seven endpoints.
+The current backend exposes nine GET endpoints.
+
+### Public Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/health` | API health check |
-| GET | `/api/v1/dashboard/summary` | Dashboard audit summary |
-| GET | `/api/v1/audits` | Audit history with filters and pagination |
-| GET | `/api/v1/audits/{device}/{run_id}` | Detailed audit report |
-| GET | `/api/v1/devices` | Declared device inventory |
-| GET | `/api/v1/devices/{device}` | Device configuration details |
-| GET | `/api/v1/backups` | Backup inventory with filtering and pagination |
+| GET | `/health` | Health check |
+| GET | `/api/public/summary` | Sanitized dashboard summary |
+| GET | `/api/public/experiments/normal-operation` | Aggregated network performance results |
 
-### Dashboard Summary
+### Private Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/dashboard/summary` | Historical audit summary |
+| GET | `/api/v1/audits` | Audit history with filtering and pagination |
+| GET | `/api/v1/audits/{device}/{run_id}` | Detailed audit report |
+| GET | `/api/v1/devices` | Device inventory |
+| GET | `/api/v1/devices/{device}` | Device configuration details |
+| GET | `/api/v1/backups` | Backup inventory and integrity metadata |
+
+### Public Dashboard Summary
 
 Example:
 
 ```http
-GET /api/v1/dashboard/summary
+GET /api/public/summary
 ```
 
-Response fields:
+Response includes:
 
-- `total_audits`
-- `status_counts`
-- `average_compliance_score_percent`
-- `devices_with_history`
-- `latest_audit_at`
+- Total audits.
+- Compliant, drift, and invalid counts.
+- Average compliance score.
+- Devices with audit history.
+- Latest audit timestamp.
+
+### Public Experiment
+
+Example:
+
+```http
+GET /api/public/experiments/normal-operation
+```
+
+Response includes:
+
+- Experiment metadata.
+- TCP throughput statistics.
+- TCP retransmission totals.
+- UDP throughput statistics.
+- UDP jitter.
+- UDP packet-loss statistics.
 
 ### Audit History
 
 Example:
 
 ```http
-GET /api/v1/audits?limit=5&offset=0
+GET /api/v1/audits?limit=20&offset=0
 ```
 
 Supported filters:
@@ -716,95 +659,159 @@ Supported filters:
 - Device.
 - Audit status.
 - Pagination.
-- Limit and offset.
 
-### Device Inventory
+### Backup Inventory
 
 Example:
 
 ```http
-GET /api/v1/devices
+GET /api/v1/backups?limit=20&offset=0
 ```
 
-Device information includes:
+The response includes backup metadata and integrity status.
 
-- Device name.
-- Device type.
-- Management IP.
-- Router ID.
-- Network interfaces.
-- OSPF configuration.
-- Connection status.
-- Data source.
-
-The current device API uses declared manifest information. It does not yet provide live device connectivity status.
-
-**Note:** The backup listing endpoint is implemented. Backup restoration execution, automated testing execution, and Git repository API endpoints are not yet implemented in the current backend MVP.
+The endpoint does not execute live router restoration.
 
 ---
 
-## Backup API
+## API Authentication and Security
 
-The backend exposes a backup inventory endpoint:
+NetConfig Auditor separates public dashboard access from administrative API access.
+
+### Bearer Authentication
+
+Private FastAPI endpoints require:
 
 ```http
-GET /api/v1/backups
+Authorization: Bearer YOUR_API_TOKEN
 ```
 
-Supported query parameters:
+The backend reads its token from the `NETCONFIG_API_TOKEN` environment variable.
 
-| Parameter | Default | Constraints |
-|---|---:|---|
-| `device` | None | Optional device filter |
-| `limit` | 20 | Minimum 1, maximum 100 |
-| `offset` | 0 | Minimum 0 |
+Authentication uses constant-time token comparison.
 
-The response includes:
+If the authentication configuration is missing, private endpoints fail closed.
 
-- Backup items.
-- Total matching records.
-- Limit and offset.
-- Backup ID and device.
-- Backup type and creation timestamp.
-- File count and total size.
-- Integrity status (`verified` or `failed`).
-- Number of verified files.
+### Cloudflare Security Rules
 
-The endpoint reads the automated backup repository and verifies
-backup integrity metadata. An empty repository returns an empty
-item list. It does not create backup records or execute live
-router restoration.
+The public API hostname is:
+
+```text
+https://api.alldyputra.my.id
+```
+
+A Cloudflare WAF custom rule blocks requests matching:
+
+```text
+(http.host eq "api.alldyputra.my.id" and
+ starts_with(http.request.uri.path, "/api/v1/"))
+```
+
+The action is `Block`.
+
+This prevents public access to private API routes through the API hostname.
+
+### Secret Management
+
+- API tokens are stored outside the Git repository.
+- Cloudflare Tunnel credentials are stored separately.
+- Local environment files are excluded from Git.
+- Credentials must never be embedded in frontend source code.
+- Raw configuration evidence and sensitive backup files must not be exposed through public endpoints.
+
+The current public deployment uses Cloudflare WAF blocking for private API paths. Cloudflare Access identity authentication is not enabled.
+
+Administrative API access is currently intended for local access from the Ubuntu WSL environment.
 
 ---
 
-## Core Automation Engine
+## Cloudflare Tunnel Deployment
 
-The Core Engine is implemented in Python.
+The backend is exposed through Cloudflare Tunnel without directly opening port 8000 to the public internet.
 
-Its major components include:
+### Public API
 
-| Component | Responsibility |
-|---|---|
-| Configuration Normalizer | Normalize network configuration |
-| Canonical Hashing | Generate SHA-256 fingerprints |
-| Configuration Diff | Identify configuration differences |
-| Drift Detection | Detect configuration drift |
-| Compliance Engine | Evaluate configuration compliance |
-| Audit Report Generator | Generate JSON audit reports |
-| Audit History Repository | Maintain audit records |
-| Backup Engine | Create and verify backups |
-| Restoration Engine | Restore configuration into a sandbox |
-| Approved Remediation | Support controlled configuration remediation |
-| Execution Report | Record automation execution results |
-| Configuration Validation | Validate configuration inputs |
+```text
+https://api.alldyputra.my.id
+```
 
-The Core Engine is designed to preserve configuration integrity and provide reproducible audit evidence.
+### Local Backend Service
+
+```text
+http://127.0.0.1:8000
+```
+
+### systemd Services
+
+FastAPI service:
+
+```text
+netconfig-auditor-api.service
+```
+
+Cloudflare Tunnel service:
+
+```text
+cloudflared-netconfig.service
+```
+
+Check service status:
+
+```bash
+systemctl status netconfig-auditor-api.service
+
+sudo systemctl status cloudflared-netconfig.service
+```
+
+Check logs:
+
+```bash
+sudo journalctl -u netconfig-auditor-api.service -n 50 --no-pager
+
+sudo journalctl -u cloudflared-netconfig.service -n 50 --no-pager
+```
+
+The tunnel connector forwards requests to the local FastAPI service.
+
+The backend remains bound to localhost.
+
+### Public API Verification
+
+```bash
+curl -i https://api.alldyputra.my.id/health
+
+curl -i https://api.alldyputra.my.id/api/public/summary
+
+curl -i https://api.alldyputra.my.id/api/public/experiments/normal-operation
+```
+
+Private API protection verification:
+
+```bash
+curl -i https://api.alldyputra.my.id/api/v1/devices
+```
+
+Expected result: HTTP 403 from the Cloudflare security rule.
+
+### Deployment Limitation
+
+The backend currently runs on a Windows host through WSL2.
+
+Public API availability therefore depends on:
+
+- Windows being operational.
+- WSL2 running.
+- systemd services running.
+- Internet connectivity.
+- Cloudflare Tunnel connectivity.
+
+This deployment is not equivalent to an independently hosted 24/7 production server.
 
 ---
 
 ## Backup and Restoration
 
-The project implements a secure filesystem backup repository.
+The project implements a filesystem backup repository.
 
 ### Backup Types
 
@@ -839,79 +846,74 @@ backup-id/
 |-- SHA256SUMS
 ```
 
-The integrity verification process checks:
+Integrity verification checks:
 
 1. Manifest structure.
 2. Backup metadata.
 3. File existence.
 4. File size.
 5. SHA-256 hashes.
-6. Checksum manifest consistency.
+6. Checksum consistency.
 7. Unexpected files.
 8. Symbolic links and unsafe paths.
 
-### Restoration
-
-The restoration engine supports verified configuration restoration into a new sandbox directory.
-
-It protects the original backup repository and prevents accidental overwrites.
-
 Sandbox restoration must be distinguished from restoration directly to an active router.
-
-Live router restoration requires separate execution and recovery verification.
 
 ---
 
 ## Testing
 
-The project uses Python unittest for automated testing.
+The project uses Python `unittest` for automated tests.
 
-### Core Engine Tests
+### Latest Backend Regression Tests
 
-The latest recorded test result:
+Verified on 10 December 2026:
 
 ```text
-Ran 334 tests
+Ran 36 tests
+
 OK
 ```
 
-### Backend Tests
+The backend test suite includes:
 
-The latest recorded backend regression result, verified on
-December 8, 2026:
+- Audit detail API.
+- Audit history API.
+- API authentication.
+- Backup API.
+- Dashboard summary.
+- Device API.
+- Health endpoint.
+- Public experiment API.
+
+### Audit History Unit Tests
 
 ```text
-Ran 28 tests
+Ran 9 tests
+
 OK
 ```
 
-This is the latest recorded result, not a claim that the tests
-were rerun during every subsequent frontend-only change.
-
-### Backend Test Command
+### Backend Test Commands
 
 ```bash
-PYTHONPATH=backend ~/.venvs/netconfig-test/bin/python -m unittest discover -s backend/tests -p 'test_*.py' -v
+source .venv/bin/activate
+
+python -m unittest discover -s backend/tests -v
 ```
 
-### Core Engine Test Command
+Core history tests:
 
 ```bash
-~/.venvs/netconfig-test/bin/python -m unittest discover -s tests -p 'test_*.py' -v
+python -m unittest tests.unit.test_history -v
 ```
 
-### Python Compilation
+### Frontend TypeScript Check
 
 ```bash
-~/.venvs/netconfig-test/bin/python -m compileall -q scripts tests
-```
+cd frontend
 
-### Frontend Lint
-
-From the frontend directory:
-
-```bash
-npm run lint
+npx tsc -b
 ```
 
 ### Frontend Production Build
@@ -920,72 +922,51 @@ npm run lint
 npm run build
 ```
 
-The recorded frontend lint and production build results are PASS.
+The latest verified TypeScript check and Vite production build passed.
 
-Test results should be rerun after source code changes before being reported as current.
+The production build currently reports a bundle-size warning for a JavaScript chunk larger than 500 kB. Build optimization and code splitting remain potential improvements.
 
----
-
-## Security Considerations
-
-NetConfig Auditor follows several security principles.
-
-- Do not commit SSH private keys.
-- Do not expose credentials or API keys.
-- Do not commit local environment secrets.
-- Protect backup files and their integrity metadata.
-- Reject unsafe backup paths and symbolic links.
-- Prevent existing backup overwrites.
-- Verify backup integrity before restoration.
-- Require approval before controlled remediation.
-- Preserve original configuration evidence.
-- Do not treat declared devices as connected devices.
-
-The current MVP does not yet implement role-based authentication or authorization.
-
-Authentication and access control remain future development requirements.
+Test results should be rerun after subsequent source changes.
 
 ---
 
 ## Current Development Status
 
-**Last documented update: December 8, 2026**
-
-The following table describes the latest recorded implementation state.
+**Last updated: 10 December 2026**
 
 | Component | Status |
 |---|---|
-| Core Engine | Implemented |
+| Core Automation Engine | Implemented |
 | Configuration Normalization | Implemented |
 | Canonical SHA-256 | Implemented |
 | Configuration Diff | Implemented |
 | Drift Detection | Implemented |
 | Compliance Engine | Implemented |
-| Audit Report Generator | Implemented |
 | Audit History | Implemented |
 | Backup Engine | Implemented |
-| Backup Integrity Verification | Verified |
-| Sandbox Restoration Engine | Implemented |
-| FastAPI Backend MVP | Implemented |
+| Backup Integrity Verification | Implemented and tested |
+| Sandbox Restoration | Implemented |
+| FastAPI Backend | Implemented |
+| Bearer Authentication | Implemented and tested |
+| Public Experiment API | Implemented and tested |
 | React Overview Dashboard | Implemented |
-| Frontend API Integration | Verified |
-| Compliance Summary Component | Implemented |
-| Recent Audit Results Component | Implemented |
-| Device Inventory Component | Implemented |
-| Backup Summary Component | Implemented |
-| Responsive Mobile Navigation | Implemented |
-| Ansible Playbooks | Available |
-| Three-Node Data Plane | Recovery Required |
-| Multi-Node Automation | Not Yet Verified End-to-End |
-| Live Device Connectivity | Not Yet Implemented |
-| Backup Listing API | Implemented (GET /api/v1/backups) |
-| Automated Testing Dashboard | Not Yet Implemented |
-| Git Integration API | Not Yet Implemented |
-| Live Network Performance Dashboard | Not Yet Implemented |
+| Network Performance Dashboard | Implemented |
+| Public API Integration | Verified |
+| Cloudflare DNS | Configured |
+| Cloudflare Tunnel | Connected |
+| API HTTPS Domain | Live |
+| Cloudflare WAF Private API Rule | Active and verified |
+| FastAPI systemd Service | Active |
+| Cloudflared systemd Service | Active |
+| GitHub Integration | Connected |
+| Vercel Frontend Deployment | Pending |
+| Dashboard Custom Domain | Pending |
+| Live Device Connectivity | Not yet implemented |
+| Automated Testing Execution API | Not yet implemented |
+| Git Integration API | Not yet implemented |
+| Full Six-Workspace Integration | In progress |
 
 ### Latest Recorded Audit Snapshot
-
-The backend previously returned:
 
 | Metric | Value |
 |---|---:|
@@ -996,48 +977,46 @@ The backend previously returned:
 | Average Compliance Score | 93.41% |
 | Devices with Audit History | 1 |
 
-These values represent the recorded audit history at the last verified snapshot, not live network status.
-
-### Latest Backup Verification
-
-Two automated R1 backups passed integrity verification:
-
-| Backup | Verified Files | Result |
-|---|---:|---|
-| R1-FS-20261130-001 | 3 | PASS |
-| R1-FULL-20261130-001 | 5 | PASS |
-
-This verifies backup integrity. It does not establish successful live router restoration.
+These values represent the recorded audit history, not live network status.
 
 ---
 
 ## Development Roadmap
 
-The next development stages are:
+### Phase 1: Dashboard and API Foundation
 
-### Phase 1: Dashboard Refinement
+- [x] Modular dashboard components.
+- [x] Compliance summary.
+- [x] Recent audit results.
+- [x] Device inventory.
+- [x] Backup summary.
+- [x] Network performance dashboard.
+- [x] Public API integration.
+- [x] Responsive navigation.
+- [x] Frontend production build.
 
-Completed:
+### Phase 2: Backend Security and Public API
 
-- [x] Modularize Compliance Summary.
-- [x] Modularize Recent Audit Results.
-- [x] Modularize Device Inventory.
-- [x] Modularize Backup Summary.
-- [x] Integrate Backup Summary with the backup listing API.
-- [x] Implement responsive mobile navigation with a right-side drawer.
-- [x] Verify desktop and mobile dashboard layouts.
-- [x] Verify frontend lint, TypeScript compilation, and production build.
+- [x] Public dashboard summary endpoint.
+- [x] Public experiment endpoint.
+- [x] Bearer authentication.
+- [x] Authentication regression tests.
+- [x] Cloudflare Tunnel integration.
+- [x] HTTPS API hostname.
+- [x] Cloudflare WAF private API blocking.
+- [x] FastAPI systemd service.
 
-Remaining:
+### Phase 3: Production Frontend Deployment
 
-- [ ] Add Version Control Summary.
-- [ ] Add Automated Testing Summary.
-- [ ] Continue visual hierarchy and loading/error-state refinement.
+- [ ] Connect GitHub repository to Vercel.
+- [ ] Configure production environment variables.
+- [ ] Deploy React frontend.
+- [ ] Configure `dashboard.alldyputra.my.id`.
+- [ ] Verify frontend-to-backend communication.
+- [ ] Complete production security testing.
 
-### Phase 2: Backend Expansion
+### Phase 4: Backend Expansion
 
-- [x] Backup inventory/listing API.
-- [x] Backup integrity verification in backup listing.
 - [ ] Backup restoration execution API.
 - [ ] Live device connectivity API.
 - [ ] Network topology runtime API.
@@ -1046,101 +1025,11 @@ Remaining:
 - [ ] Testing execution API.
 - [ ] Git repository information API.
 
-### Phase 3: Network Recovery
+### Phase 5: Automated Network Experiments
 
-- [x] Recover the three-router data plane using Containerlab.
-- [x] Verify network interfaces.
-- [x] Verify IP addressing.
-- [x] Establish OSPF R1-R2 and R2-R3 adjacencies.
-- [x] Verify routing tables and OSPF routes.
-- [x] Test bidirectional H1-to-H2 connectivity.
-- [x] Run bidirectional traceroute.
-- [x] Run initial TCP iPerf3 performance tests.
-- [x] Preserve pre-reconciliation and post-reconciliation evidence.
-- [x] Verify recovery evidence using SHA-256 manifests.
-- [x] Implement network recovery script.
-- [x] Integrate recovery with systemd.
-- [x] Test manual and systemd recovery execution.
-- [x] Enable automatic recovery at system startup.
-- [ ] Verify automatic recovery after an actual WSL restart.
-
-
-### Automatic Network Recovery
-
-NetConfig Auditor provides an automatic recovery mechanism
-for its WSL2 and Docker-based network laboratory.
-
-#### Recovery Workflow
-
-1. WSL2 starts with systemd enabled.
-2. Docker service becomes available.
-3. nca-recovery.service starts after Docker.
-4. The recovery script validates the topology.
-5. Containerlab reconciles the five-node laboratory.
-6. Data-plane interfaces are verified.
-7. H1 and H2 IPv4 addresses and static routes are restored.
-8. OSPF adjacency is verified.
-9. Bidirectional connectivity is tested.
-
-#### Recovery Components
-
-- Recovery script: scripts/network/recover_three_node_lab.sh
-- Systemd unit: systemd/nca-recovery.service
-- Desired topology: topology/three-node/nca-three-node.clab.yml
-- Recovery evidence: reports/recovery/
-
-#### Recovery Management
-
-Manual execution uses:
-bash scripts/network/recover_three_node_lab.sh
-
-Service status:
-systemctl status nca-recovery.service --no-pager
-
-Service logs:
-sudo journalctl -u nca-recovery.service -b --no-pager
-
-Automatic startup status:
-systemctl is-enabled nca-recovery.service
-
-#### Verification Status
-
-Manual recovery and systemd service execution have passed.
-
-Verified results:
-- Five running containers.
-- Four data-plane links.
-- Eight IPv4 assignments.
-- Two OSPF adjacencies in FULL state.
-- Bidirectional H1-to-H2 connectivity.
-
-A recovery service invocation was recorded on
-9 December 2026 at 17:59:47 +07.
-
-The same boot's monotonic journal records Docker
-starting at 6.228 seconds and the recovery service
-starting at 14402.923 seconds.
-
-The recovery service therefore ran approximately
-four hours after Docker startup and after
-multi-user.target had already become active.
-
-This evidence confirms successful recovery execution
-and network restoration, but does not prove that
-WSL startup triggered the service.
-
-Actual WSL restart verification remains pending.
-
-The post-boot recovery evidence is preserved in:
-
-`reports/recovery/20261209-post-boot-recovery-175947/`
-
-All nine evidence files passed SHA-256 verification.
-
-### Phase 4: Automated Experiments
-
-- [x] Normal Operation TCP throughput baseline: five forward and five reverse runs.
-- [x] Normal Operation UDP jitter and packet-loss measurement: five forward and five reverse runs.
+- [x] Normal operation TCP baseline.
+- [x] Normal operation UDP baseline.
+- [x] Preserve raw experiment evidence.
 - [ ] High traffic load testing.
 - [ ] Configuration drift testing.
 - [ ] Network failure testing.
@@ -1148,85 +1037,16 @@ All nine evidence files passed SHA-256 verification.
 - [ ] Recovery time measurement.
 - [ ] Packet capture and Wireshark analysis.
 
-#### Normal Operation Baseline (9 December 2026)
+### Phase 6: Full Project Integration
 
-Test environment:
-- H1: 10.10.1.2
-- H2: 10.10.3.2
-- Routing: OSPF Area 0
-- Tool: iPerf3
-- Protocol: TCP
-- Duration: 10 seconds per run
-- Parallel streams: 1
-- Repetitions: 5 per direction
-
-| Parameter | H1 to H2 | H2 to H1 |
-|---|---:|---:|
-| Average throughput | 13.392 Gbit/s | 11.897 Gbit/s |
-| Minimum throughput | 12.875 Gbit/s | 11.644 Gbit/s |
-| Maximum throughput | 13.764 Gbit/s | 12.071 Gbit/s |
-| Average transfer | 16.741 GB | 14.872 GB |
-| TCP retransmissions | 157 | 0 |
-
-The directional throughput difference was 1.495 Gbit/s.
-
-The forward tests recorded 157 TCP retransmissions, while the reverse tests recorded none. TCP retransmissions are not a direct measurement of packet loss.
-
-**Measurement limitation:** These results represent a virtualized Containerlab network running on WSL2. They do not represent physical NIC or internet capacity. CPU and memory utilization were not recorded.
-
-Raw JSON evidence and the detailed experiment report are stored in:
-
-`reports/experiments/normal-operation/20261209/`
-
-The directory contains:
-- Ten TCP iPerf3 JSON files.
-- Ten UDP iPerf3 JSON files in the `udp/` subdirectory.
-- The detailed `report.md` experiment report.
-
-#### UDP Baseline Results
-
-UDP test parameters:
-- Target bitrate: 100 Mbps.
-- Duration: 10 seconds per run.
-- Repetitions: 5 per direction.
-- Parallel streams: 1.
-
-| Parameter | H1 to H2 | H2 to H1 |
-|---|---:|---:|
-| Average jitter | 0.042 ms | 0.022 ms |
-| Average packet loss | 0.070% | 0.038% |
-| Aggregate packet loss | 0.070% | 0.038% |
-| Lost datagrams | 46 | 25 |
-| Average bitrate | 99.92 Mbps | 99.96 Mbps |
-
-The UDP tests recorded low but non-zero packet loss.
-The results describe the virtualized WSL2 laboratory,
-not physical network performance.
-
-All 20 raw JSON evidence files were copied into the repository
-and verified against their original SHA-256 hashes.
-
-### Phase 5: Final Integration
-
-- Complete workspace implementation.
-- Complete frontend and backend integration.
-- Verify multi-node automation.
-- Complete backup and restoration verification.
-- Perform regression testing.
-- Prepare technical documentation.
-- Prepare academic demonstration.
-
-### Phase 6: Production Readiness and Deployment (Deferred)
-
-Public deployment and custom-domain integration are intentionally
-deferred until the application is ready for production.
-
-- [ ] Complete application features and workspace integration.
-- [ ] Verify secure backend operation and API access control.
-- [ ] Design persistent storage for audit history and backups.
-- [ ] Complete end-to-end and recovery testing.
-- [ ] Prepare production frontend and backend environments.
-- [ ] Connect the custom domain and HTTPS after readiness review.
+- [ ] Complete six workspace integration.
+- [ ] Complete frontend and backend workflows.
+- [ ] Verify multi-node automation.
+- [ ] Complete backup and restoration verification.
+- [ ] Verify automatic recovery after an actual WSL restart.
+- [ ] Complete regression testing.
+- [ ] Finalize technical documentation.
+- [ ] Prepare academic demonstration.
 
 ---
 
@@ -1236,16 +1056,16 @@ NetConfig Auditor is developed specifically for:
 
 **Project 4: Network Automation and Infrastructure as Code**
 
-Its primary focus remains:
+Its six primary development areas are:
 
-- Automated Configuration.
-- Infrastructure as Code.
-- Configuration Validation.
-- Backup and Restoration.
-- Automated Testing.
-- Version Control.
+1. Automated Configuration.
+2. Infrastructure as Code.
+3. Configuration Validation.
+4. Backup and Restoration.
+5. Automated Testing.
+6. Version Control.
 
-All future development should remain aligned with these six areas.
+All future development should remain aligned with these areas.
 
 ---
 
