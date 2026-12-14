@@ -6,11 +6,11 @@ export default function MetricCards({ summary }: { summary: DashboardSummary }) 
   return (
     <div className="audit-focus">
       <div className="primary-metric">
-        <span className="metric-label">Audits with configuration drift</span>
+        <span className="metric-label">Audit reports with configuration drift</span>
         <strong className={summary.status_counts.drift > 0 ? 'metric-value text-drift' : 'metric-value'}>
           {number.format(summary.status_counts.drift)}
         </strong>
-        <span className="muted">of {number.format(summary.total_audits)} recorded audits</span>
+        <span className="muted">of {number.format(summary.total_audits)} recorded audit reports</span>
       </div>
       <dl className="audit-secondary">
         <div>

@@ -52,6 +52,7 @@ export default function Topbar({
         <button
           type="button"
           className="icon-button desktop-menu-button"
+          id="desktop-menu-trigger"
           aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!isCompact}
           aria-controls="desktop-navigation"
@@ -60,7 +61,7 @@ export default function Topbar({
           <SidebarIcon size={20} aria-hidden="true" />
         </button>
         <div className="breadcrumb">
-          <span>Project 4</span>
+          <span className="topbar-brand">NetConfig Auditor</span>
           <strong>{title}</strong>
         </div>
       </div>

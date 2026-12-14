@@ -9,6 +9,8 @@ import {
   Workflow,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink } from 'react-router-dom'
 
 type Destination = {
@@ -49,17 +51,54 @@ export default function Sidebar({
   onNavigate,
 }: {
   compact?: boolean
-  onNavigate?: () => void
+  onNavigate?: (path: string) => void
 }) {
+  const [tooltip, setTooltip] = useState<{ label: string; top: number } | null>(null)
+  const tooltipTimer = useRef<number | undefined>(undefined)
+
+  function cancelDismiss() {
+    window.clearTimeout(tooltipTimer.current)
+  }
+  function hideLater() {
+    cancelDismiss()
+    tooltipTimer.current = window.setTimeout(() => {
+      if (!document.activeElement?.matches('.compact .sidebar-link:focus-visible')) {
+        setTooltip(null)
+      }
+    }, 180)
+  }
+
+  useEffect(() => {
+    const dismiss = () => setTooltip(null)
+    window.addEventListener('resize', dismiss)
+    window.addEventListener('scroll', dismiss, true)
+    return () => {
+      window.clearTimeout(tooltipTimer.current)
+      window.removeEventListener('resize', dismiss)
+      window.removeEventListener('scroll', dismiss, true)
+    }
+  }, [])
+
+  function reveal(element: HTMLElement, label: string) {
+    if (!compact) return
+    cancelDismiss()
+    setTooltip({ label, top: Math.max(8, Math.min(element.getBoundingClientRect().top, window.innerHeight - 100)) })
+  }
+
   function renderLink({ label, path, icon: Icon, comingSoon }: Destination) {
+    const accessibleLabel = comingSoon ? `${label}, coming soon` : label
     return (
       <NavLink
         key={path}
         to={path}
         end={path === '/'}
-        onClick={onNavigate}
-        aria-label={comingSoon ? `${label}, coming soon` : label}
-        title={compact ? (comingSoon ? `${label} (Coming soon)` : label) : undefined}
+        onClick={() => { setTooltip(null); onNavigate?.(path) }}
+        aria-label={accessibleLabel}
+        onMouseEnter={event => reveal(event.currentTarget, accessibleLabel)}
+        onMouseLeave={hideLater}
+        onFocus={event => reveal(event.currentTarget, accessibleLabel)}
+        onBlur={() => setTooltip(null)}
+        onKeyDown={event => { if (event.key === 'Escape') setTooltip(null) }}
         className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
       >
         <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -77,7 +116,6 @@ export default function Sidebar({
         <Network size={28} strokeWidth={1.8} className="brand-mark" aria-hidden="true" />
         <div className="brand-text">
           <strong>NetConfig Auditor</strong>
-          <span>Network Automation & IaC</span>
         </div>
       </div>
       <nav aria-label="Main navigation" className="sidebar-nav">
@@ -91,8 +129,11 @@ export default function Sidebar({
       </nav>
       <div className="sidebar-bottom">
         <span className="sidebar-mode">{isPublicMode ? 'Public overview' : 'Private workspace'}</span>
-        <span className="sidebar-context">Project 4 · Network lab</span>
       </div>
+      {compact && tooltip && createPortal(
+        <div className="rail-tooltip" aria-hidden="true" style={{ top: tooltip.top }} onMouseEnter={cancelDismiss} onMouseLeave={hideLater}>{tooltip.label}</div>,
+        document.body,
+      )}
     </div>
   )
 }

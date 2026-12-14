@@ -8,6 +8,7 @@ interface WorkspacePageProps {
   icon: LucideIcon
   available: string
   pending: string
+  artifacts: string[]
   experiment?: boolean
 }
 
@@ -17,6 +18,7 @@ export default function WorkspacePage({
   icon: Icon,
   available,
   pending,
+  artifacts,
   experiment = false,
 }: WorkspacePageProps) {
   return (
@@ -26,14 +28,14 @@ export default function WorkspacePage({
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
-        <span className="page-context">Private workspace</span>
       </div>
 
+      {experiment && <ExperimentEvidence />}
       <section className="panel workspace-panel">
         <div className="workspace-heading">
           <Icon size={27} strokeWidth={1.7} aria-hidden="true" />
           <div>
-            <h2>{experiment ? 'Recorded evidence' : 'Workspace status'}</h2>
+            <h2>{experiment ? 'Testing workspace status' : 'Workspace status'}</h2>
             <p className="muted">{experiment ? 'Read-only experiment reporting' : 'Integration coming soon'}</p>
           </div>
         </div>
@@ -41,6 +43,14 @@ export default function WorkspacePage({
           <div>
             <dt>Available in the project</dt>
             <dd>{available}</dd>
+          </div>
+          <div>
+            <dt>Repository artifacts (paths, not downloads)</dt>
+            <dd>
+              <ul className="artifact-list">
+                {artifacts.map(path => <li key={path}><code>{path}</code></li>)}
+              </ul>
+            </dd>
           </div>
           <div>
             <dt>Not connected to this interface</dt>
@@ -51,7 +61,6 @@ export default function WorkspacePage({
           <Link to="/" className="secondary-button">Return to Overview</Link>
         </div>
       </section>
-      {experiment && <ExperimentEvidence />}
     </div>
   )
 }

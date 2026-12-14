@@ -4,10 +4,11 @@ Run the backend, public frontend, private frontend and optional empty-history
 backend as described in docs/frontend-redesign-verification.md.
 """
 
+import json
 import os
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
 PUBLIC = os.getenv("NCA_PUBLIC_URL", "http://127.0.0.1:5173")
 PRIVATE = os.getenv("NCA_PRIVATE_URL", "http://127.0.0.1:5174")
@@ -88,7 +89,7 @@ def contrast_checks(page):
 
 
 def wait_evidence(page):
-    expect(page.get_by_text("Audits with configuration drift")).to_be_visible()
+    expect(page.get_by_text("Audit reports with configuration drift")).to_be_visible()
     expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
 
 
@@ -98,7 +99,7 @@ def verify_real_evidence(page):
     expect(page.locator(".primary-metric .metric-value")).to_have_text(
         f"{summary['status_counts']['drift']:,}"
     )
-    expect(page.locator(".primary-metric")).to_contain_text(f"{summary['total_audits']:,} recorded audits")
+    expect(page.locator(".primary-metric")).to_contain_text(f"{summary['total_audits']:,} recorded audit reports")
     for count in ("compliant", "drift", "invalid"):
         expect(page.locator(f".distribution-label .text-{count}")).to_have_text(
             f"{summary['status_counts'][count]:,}"
@@ -117,6 +118,13 @@ def verify_real_evidence(page):
             expect(section.locator(".comparison-label strong").nth(row)).to_contain_text(formatted)
     expect(page.get_by_role("list", name="Declared path from host H1 through routers R1, R2, R3 to host H2").locator("li")).to_have_count(5)
     expect(page.get_by_text("Declared, not live.")).to_be_visible()
+    expect(page.locator(".metric-scale")).to_have_count(4)
+    expect(page.get_by_text("Relative bars compare directions", exact=False)).to_be_visible()
+    for direction in ("forward", "reverse"):
+        udp = experiment["protocols"]["udp"][direction]
+        expect(page.get_by_text(
+            f"Lost / reported packets across runs: {udp['lost_packets_total']:,} / {udp['reported_packets_total']:,}"
+        )).to_be_visible()
     print("Public API evidence: exact displayed summary and all eight experimental means match real responses")
 
 
@@ -168,6 +176,9 @@ def test_public(browser):
         contrast_checks(page)
         for width in (1440, 1280, 1100, 1024, 900, 768, 767, 580, 390, 320):
             assert_layout(page, width)
+            if width == 1024 and theme == "light":
+                expect(page.get_by_role("button", name="Expand sidebar")).to_be_visible()
+                expect(page.locator(".topbar-brand")).to_be_visible()
         screenshot(page, f"public-{theme}-mobile")
         test_drawer(page)
         page.get_by_role("button", name="Open navigation menu").click()
@@ -177,6 +188,12 @@ def test_public(browser):
         page.get_by_role("button", name="Collapse sidebar").click()
         expect(page.get_by_role("button", name="Expand sidebar")).to_have_attribute("aria-expanded", "false")
         expect(page.get_by_role("link", name="Overview")).to_have_attribute("aria-current", "page")
+        page.get_by_role("link", name="Overview").focus()
+        expect(page.locator(".rail-tooltip")).to_have_text("Overview")
+        page.keyboard.press("Escape")
+        expect(page.locator(".rail-tooltip")).not_to_be_visible()
+        page.get_by_role("link", name="Overview").hover()
+        expect(page.locator(".rail-tooltip")).to_be_visible()
         page.get_by_role("button", name="Expand sidebar").click()
         page.get_by_role("link", name="Overview").click()
         expect(page.get_by_role("heading", name="Project Overview")).to_be_visible()
@@ -211,10 +228,14 @@ def test_private(browser):
             assert_layout(page, 1440)
             page.get_by_role("link", name=title, exact=(path == "testing")).click()
             expect(page.get_by_role("heading", name=title, level=1)).to_be_visible()
+            expect(page.locator("main")).to_be_focused()
+            assert page.evaluate("scrollY") == 0
             expect(page.get_by_role("link", name=title, exact=(path == "testing"))).to_have_attribute("aria-current", "page")
             expect(page.get_by_text("Not connected to this interface", exact=True)).to_be_visible()
+            expect(page.locator(".artifact-list li").first).to_be_visible()
             if path == "testing":
                 expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
+                expect(page.locator("main section").first).to_have_class("panel performance-panel")
             else:
                 expect(page.get_by_text("Integration coming soon")).to_be_visible()
             for width in (1024, 768, 390, 320):
@@ -231,6 +252,8 @@ def test_private(browser):
             drawer.get_by_role("link", name=title, exact=(path == "testing")).click()
             expect(drawer).not_to_be_visible()
             expect(page.get_by_role("heading", name=title, level=1)).to_be_visible()
+            expect(page.locator("main")).to_be_focused()
+            assert page.evaluate("scrollY") == 0
             page.get_by_role("link", name="Return to Overview").click()
             wait_evidence(page)
         assert_layout(page, 1440)
@@ -260,11 +283,15 @@ def test_states(browser):
     page.goto(PUBLIC, wait_until="domcontentloaded")
     expect(page.get_by_text("Loading audit history")).to_be_visible()
     expect(page.get_by_text("Loading experiment results")).to_be_visible()
+    loading_heights = [page.locator(section).bounding_box()["height"] for section in (".audit-overview", ".performance-panel")]
     for route in held:
         route.continue_()
     page.unroute(SUMMARY)
     page.unroute(EXPERIMENT)
     wait_evidence(page)
+    resolved_heights = [page.locator(section).bounding_box()["height"] for section in (".audit-overview", ".performance-panel")]
+    print(f"Mobile loading panel heights: {loading_heights}; resolved: {resolved_heights}")
+    assert all(abs(a - b) < 400 for a, b in zip(loading_heights, resolved_heights))
     print("Loading: both real requests held and released; both panels resolve")
 
     for theme in ("light", "dark"):
@@ -281,7 +308,7 @@ def test_states(browser):
             if pattern == SUMMARY:
                 expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
             else:
-                expect(page.get_by_text("Audits with configuration drift")).to_be_visible()
+                expect(page.get_by_text("Audit reports with configuration drift")).to_be_visible()
             assert_layout(page, 390)
             page.unroute(pattern)
             page.locator(section).get_by_role("button", name="Retry").click()
@@ -308,6 +335,88 @@ def test_states(browser):
     print("Loading, isolated API aborts, retry, real empty history (if configured), 200% text size in both themes")
 
 
+def test_invalid_responses(browser):
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    incomplete = page.request.get(PUBLIC + "/api/public/experiments/normal-operation").json()
+    del incomplete["protocols"]["udp"]["forward"]["jitter_ms"]
+    cases = [
+        (SUMMARY, "<html>Not JSON</html>", "text/html", ".audit-overview"),
+        (SUMMARY, "{}", "application/json", ".audit-overview"),
+        (EXPERIMENT, "{}", "application/json", ".performance-panel"),
+        (EXPERIMENT, json.dumps(incomplete), "application/json", ".performance-panel"),
+    ]
+    for pattern, body, content_type, section in cases:
+        page.route(pattern, lambda route: route.fulfill(status=200, body=body, content_type=content_type))
+        page.goto(PUBLIC, wait_until="domcontentloaded")
+        expect(page.locator(section).get_by_role("alert")).to_be_visible()
+        page.unroute(pattern)
+        page.locator(section).get_by_role("button", name="Retry").click()
+        wait_evidence(page)
+
+    # Hold the real response until the public client aborts after ten seconds.
+    held = []
+    page.route(SUMMARY, lambda route: held.append(route))
+    page.goto(PUBLIC, wait_until="domcontentloaded")
+    expect(page.get_by_text("Loading audit history")).to_be_visible()
+    expect(page.locator(".audit-overview").get_by_role("alert")).to_be_visible(timeout=13000)
+    expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
+    for route in held:
+        try:
+            route.abort()
+        except Error:
+            # The client timeout may already have canceled the intercepted request.
+            pass
+    page.unroute(SUMMARY)
+    page.locator(".audit-overview").get_by_role("button", name="Retry").click()
+    wait_evidence(page)
+    assert not errors, errors
+    page.close()
+    print("Invalid HTTP-200 HTML/JSON, incomplete response and ten-second timeout: isolated errors, retry succeeds")
+
+
+def test_accessibility_modes(browser):
+    page = browser.new_page(viewport={"width": 1024, "height": 768}, has_touch=True, is_mobile=True)
+    page.goto(PRIVATE)
+    wait_evidence(page)
+    expect(page.get_by_role("button", name="Open navigation menu")).to_be_visible()
+    page.get_by_role("button", name="Open navigation menu").tap()
+    expect(page.get_by_role("dialog").get_by_role("link", name="Infrastructure as Code", exact=False)).to_be_visible()
+    page.close()
+
+    page = browser.new_page(viewport={"width": 1280, "height": 900}, forced_colors="active")
+    page.goto(PUBLIC)
+    wait_evidence(page)
+    colors = page.locator(".bar-track").first.evaluate(
+        "el => [getComputedStyle(el).backgroundColor, getComputedStyle(el.firstElementChild).backgroundColor]"
+    )
+    assert colors[0] != colors[1], colors
+    screenshot(page, "forced-colors")
+    page.close()
+    print("Touch navigation and forced-colors track/fill contrast verified")
+
+
+def test_loading_reservation(browser):
+    for width in (1440, 390):
+        page = browser.new_page(viewport={"width": width, "height": 900})
+        held = []
+        page.route(SUMMARY, lambda route: held.append(route))
+        page.route(EXPERIMENT, lambda route: held.append(route))
+        page.goto(PUBLIC, wait_until="domcontentloaded")
+        expect(page.get_by_text("Loading audit history")).to_be_visible()
+        expect(page.get_by_text("Loading experiment results")).to_be_visible()
+        panels = [page.locator(selector) for selector in (".audit-overview", ".performance-panel")]
+        loading = [panel.bounding_box()["height"] for panel in panels]
+        for route in held:
+            route.continue_()
+        wait_evidence(page)
+        resolved = [panel.bounding_box()["height"] for panel in panels]
+        print(f"Reservation at {width}px: loading {loading}; resolved {resolved}")
+        assert all(abs(a - b) <= 160 for a, b in zip(loading, resolved))
+        page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -317,5 +426,8 @@ if __name__ == "__main__":
             test_public(browser)
             test_private(browser)
             test_states(browser)
+            test_invalid_responses(browser)
+            test_accessibility_modes(browser)
+            test_loading_reservation(browser)
         finally:
             browser.close()

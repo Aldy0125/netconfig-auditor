@@ -27,6 +27,7 @@ export default function App() {
                 description="Declared topology, device inventory and configuration templates."
                 icon={Blocks}
                 available="The Containerlab topology, configuration templates and private device inventory API."
+                artifacts={['topology/three-node/nca-three-node.clab.yml', 'configs/desired/three-node/']}
                 pending="Device inventory display, topology editing and template management require private API integration."
               />
             } />
@@ -36,6 +37,7 @@ export default function App() {
                 description="Controlled configuration changes using Ansible."
                 icon={Workflow}
                 available="Ansible playbooks and the network automation engine."
+                artifacts={['ansible/playbooks/verify_frr.yml', 'ansible/playbooks/collect_frr_evidence.yml']}
                 pending="Playbook execution, job approval and execution history are not available through the interface."
               />
             } />
@@ -45,6 +47,7 @@ export default function App() {
                 description="Compliance, configuration differences and audit evidence."
                 icon={ScanSearch}
                 available="The public historical summary and authenticated audit history and detail APIs."
+                artifacts={['scripts/config_audit/compare_frr_config.py', 'scripts/config_audit/report_generator.py']}
                 pending="Detailed audit browsing and configuration diff require authenticated private API integration."
               />
             } />
@@ -54,6 +57,7 @@ export default function App() {
                 description="Configuration backups, integrity checks and recovery evidence."
                 icon={DatabaseBackup}
                 available="The backup engine, integrity verification, sandbox restoration and private backup metadata API."
+                artifacts={['ansible/playbooks/collect_frr_backup.yml', 'scripts/config_audit/backup.py', 'scripts/config_audit/restore.py']}
                 pending="Backup browsing and restoration execution are not connected to this interface. Sandbox restoration is not live router restoration."
               />
             } />
@@ -63,6 +67,7 @@ export default function App() {
                 description="Recorded network experiments and test evidence."
                 icon={FlaskConical}
                 available="Normal operation TCP and UDP measurements through the sanitized public experiment API."
+                artifacts={['reports/experiments/normal-operation/20261209/report.md']}
                 pending="Test execution, failure recovery experiments and result ingestion are not connected to this interface."
                 experiment
               />
@@ -73,6 +78,7 @@ export default function App() {
                 description="Track source code and configuration changes."
                 icon={GitBranch}
                 available="Git and GitHub source control for the project."
+                artifacts={['README.md', '.gitignore']}
                 pending="Repository state, commit history and branch information are not exposed by the current API."
               />
             } />

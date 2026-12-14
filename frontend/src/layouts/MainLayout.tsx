@@ -6,6 +6,7 @@ import Topbar from '../components/layout/Topbar'
 import type { Theme } from '../components/layout/Topbar'
 
 const preferenceKey = 'netconfig-theme'
+const drawerQuery = '(max-width: 767px), (hover: none)'
 
 function readPreference(): Theme | null {
   try {
@@ -24,9 +25,21 @@ export default function MainLayout() {
   const [theme, setTheme] = useState<Theme>(() => readPreference() ?? systemTheme())
   const explicitTheme = useRef(readPreference() !== null)
   const [isCompact, setIsCompact] = useState(() => window.matchMedia('(max-width: 1100px)').matches)
+  const explicitCompact = useRef(false)
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const drawerRef = useRef<HTMLDialogElement>(null)
   const location = useLocation()
+  const previousPath = useRef(location.pathname)
+  const drawerNavigation = useRef(false)
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1100px)')
+    function onChange(event: MediaQueryListEvent) {
+      if (!explicitCompact.current) setIsCompact(event.matches)
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -42,17 +55,22 @@ export default function MainLayout() {
   }, [])
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 768px)')
+    const drawer = window.matchMedia(drawerQuery)
     function closeOnDesktop(event: MediaQueryListEvent) {
-      if (event.matches && drawerRef.current?.open) drawerRef.current.close()
+      if (!event.matches && drawerRef.current?.open) drawerRef.current.close()
     }
-    desktop.addEventListener('change', closeOnDesktop)
-    return () => desktop.removeEventListener('change', closeOnDesktop)
+    drawer.addEventListener('change', closeOnDesktop)
+    return () => drawer.removeEventListener('change', closeOnDesktop)
   }, [])
 
   useEffect(() => {
     const title = document.querySelector('main h1')?.textContent
     document.title = title ? `${title} | NetConfig Auditor` : 'NetConfig Auditor'
+    if (previousPath.current !== location.pathname) {
+      previousPath.current = location.pathname
+      window.scrollTo(0, 0)
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    }
   }, [location.pathname])
 
   function toggleTheme() {
@@ -80,7 +98,15 @@ export default function MainLayout() {
 
   function onDrawerClosed() {
     setIsMobileNavOpen(false)
-    document.getElementById('mobile-menu-trigger')?.focus()
+    if (!drawerNavigation.current) {
+      const trigger = window.matchMedia(drawerQuery).matches
+        ? 'mobile-menu-trigger'
+        : 'desktop-menu-trigger'
+      document.getElementById(trigger)?.focus()
+    } else {
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    }
+    drawerNavigation.current = false
   }
 
   return (
@@ -104,7 +130,10 @@ export default function MainLayout() {
               <X size={21} aria-hidden="true" />
             </button>
           </div>
-          <Sidebar onNavigate={closeDrawer} />
+          <Sidebar onNavigate={path => {
+            drawerNavigation.current = path !== location.pathname
+            closeDrawer()
+          }} />
         </div>
       </dialog>
 
@@ -113,7 +142,10 @@ export default function MainLayout() {
           theme={theme}
           onToggleTheme={toggleTheme}
           isCompact={isCompact}
-          onToggleSidebar={() => setIsCompact(value => !value)}
+          onToggleSidebar={() => {
+            explicitCompact.current = true
+            setIsCompact(value => !value)
+          }}
           isMobileNavOpen={isMobileNavOpen}
           onMenuClick={openDrawer}
         />
@@ -122,7 +154,7 @@ export default function MainLayout() {
         </main>
         <footer className="app-footer">
           <strong>NetConfig Auditor</strong>
-          <span>Network Automation & Infrastructure as Code</span>
+          <span>Project 4 · Network Automation & Infrastructure as Code</span>
         </footer>
       </div>
     </div>

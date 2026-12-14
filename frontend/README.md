@@ -3,8 +3,9 @@
 React and TypeScript frontend for the NetConfig Auditor network
 automation and Infrastructure as Code project.
 
-The frontend provides the Overview Dashboard, network workspace
-navigation, audit summaries, device inventory, and backup summaries.
+The frontend provides historical audit report summaries, declared topology,
+recorded network experiment evidence, and private workspace navigation.
+Device inventory and backup browsing are not connected to the current UI.
 
 ## Technology Stack
 
@@ -29,12 +30,12 @@ These versions describe the latest verified development environment.
 src/
 |-- components/
 |   |-- dashboard/
-|   |   |-- BackupSummary.tsx
+|   |   |-- DataState.tsx
 |   |   |-- ComplianceSummary.tsx
-|   |   |-- DeviceInventory.tsx
+|   |   |-- ExperimentEvidence.tsx
 |   |   |-- MetricCards.tsx
+|   |   |-- NetworkPerformance.tsx
 |   |   |-- NetworkTopology.tsx
-|   |   |-- RecentAuditResults.tsx
 |   |-- layout/
 |       |-- Sidebar.tsx
 |       |-- Topbar.tsx
@@ -47,6 +48,9 @@ src/
 |   |-- WorkspacePage.tsx
 |-- services/
 |   |-- api.ts
+|   |-- publicResponse.ts
+|-- utils/
+|   |-- formatDate.ts
 |-- types/
     |-- api.ts
 ```
@@ -61,16 +65,15 @@ the dashboard components.
 | `MetricCards.tsx` | Audit and device-history metrics |
 | `NetworkTopology.tsx` | Declared device topology presentation |
 | `ComplianceSummary.tsx` | Historical audit distribution and compliance score |
-| `RecentAuditResults.tsx` | Recent audit table and detail navigation |
-| `DeviceInventory.tsx` | Registered devices, management IPs, connection status, and infrastructure navigation |
-| `BackupSummary.tsx` | Backup metrics, integrity status, and backup history |
+| `ExperimentEvidence.tsx` | Independent public experiment loading |
+| `NetworkPerformance.tsx` | Recorded TCP and UDP measurements and methodology |
+| `DataState.tsx` | Loading, empty and error feedback with Retry |
 
-`DeviceInventory.tsx` and `BackupSummary.tsx` are separate,
-modular dashboard components. `OverviewPage.tsx` coordinates
-their data and passes the required props.
+The source tree above lists active components. Historical inventory, backup and audit table components remain in the repository but are not rendered. Dependency and dead-code cleanup is deferred.
 
-Dashboard requests use `Promise.allSettled()` so individual API
-failures can be reported without discarding all available results.
+The two public requests load independently through `useResource`.
+Malformed responses and requests exceeding ten seconds enter the error
+state, rather than being presented as empty data.
 
 ## Layout and Navigation
 
@@ -78,7 +81,9 @@ failures can be reported without discarding all available results.
 
 - Desktop uses the persistent left sidebar.
 - Mobile uses a hamburger menu.
-- The mobile navigation drawer slides in from the right.
+- Mobile and touch-only layouts use a labeled drawer on the left.
+- The desktop rail adapts to width until a manual preference is chosen.
+- Compact links show labels on hover and keyboard focus.
 - The overlay, close button, and navigation selection close the drawer.
 - React Router handles workspace navigation.
 
@@ -94,14 +99,17 @@ The API service (`src/services/api.ts`) defines these request helpers:
 
 | Helper | Endpoint | Purpose |
 |---|---|---|
+| `getPublicDashboardSummary()` | `/api/public/summary` | Historical report counts and score |
+| `getPublicExperiment()` | `/api/public/experiments/normal-operation` | Recorded experiment summary |
 | `getDashboardSummary()` | `/api/v1/dashboard/summary` | Dashboard summary |
 | `getAudits()` | `/api/v1/audits` | Audit history |
 | `getDevices()` | `/api/v1/devices` | Declared device inventory |
 | `getDevice()` | `/api/v1/devices/{device}` | Device detail request helper |
 | `getBackups()` | `/api/v1/backups` | Backup inventory |
 
-The Overview page currently loads dashboard summary, audit history,
-device inventory, and backup inventory.
+Only the two public helpers are used by the current Overview. The private
+helpers are retained for future authenticated integration, not called by
+the current UI.
 
 The backend also exposes `/health` and an audit detail endpoint.
 Dedicated frontend service helpers for those endpoints are not

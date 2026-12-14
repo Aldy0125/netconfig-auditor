@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.5;
   color-scheme: light;
@@ -155,6 +155,20 @@ svg { flex-shrink: 0; }
 .compact .sidebar-link { justify-content: center; padding: 8px; }
 .compact .sidebar-link.active { padding-inline-start: 6px; }
 .compact .nav-group { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.rail-tooltip {
+  position: fixed;
+  z-index: 40;
+  left: 76px;
+  max-width: min(22rem, calc(100vw - 88px));
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--overlay-shadow);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
 
 .app-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .topbar {
@@ -169,8 +183,9 @@ svg { flex-shrink: 0; }
 }
 .topbar-start { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .breadcrumb { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: .875rem; }
-.breadcrumb > span { color: var(--muted); white-space: nowrap; }
-.breadcrumb > span::after { content: "/"; margin-inline-start: 10px; color: var(--muted); }
+.breadcrumb > span { display: none; color: var(--muted); overflow-wrap: anywhere; }
+.rail-compact .breadcrumb > span { display: inline; }
+.rail-compact .breadcrumb > span::after { content: "/"; margin-inline-start: 10px; }
 .breadcrumb strong { overflow-wrap: anywhere; font-weight: 600; }
 .icon-button, .theme-toggle, .secondary-button {
   display: inline-flex;
@@ -214,7 +229,6 @@ svg { flex-shrink: 0; }
 }
 .page-heading h1 { font-size: clamp(1.75rem, 2.3vw, 2rem); font-weight: 720; letter-spacing: -.035em; }
 .page-heading p { color: var(--muted); margin-top: 8px; font-size: .9375rem; max-width: 70ch; }
-.page-context { color: var(--muted); font-size: .8125rem; padding-top: 6px; text-align: end; flex-shrink: 0; }
 .overview-page, .workspace-page { min-width: 0; }
 .panel {
   border: 1px solid var(--line);
@@ -257,7 +271,7 @@ svg { flex-shrink: 0; }
 .primary-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .metric-label { font-size: .9375rem; font-weight: 600; }
 .metric-value { font-size: clamp(2.5rem, 4vw, 3.5rem); font-weight: 730; line-height: 1.05; letter-spacing: -.06em; }
-.metric-value, .audit-secondary dd, .distribution-label strong, .topology-summary dd, .comparison-label strong, .experiment-meta strong { font-variant-numeric: tabular-nums; }
+.metric-value, .audit-secondary dd, .distribution-label strong, .topology-summary, .comparison-label strong, .experiment-meta strong { font-variant-numeric: tabular-nums; }
 .text-compliant { color: var(--compliant); }
 .text-drift { color: var(--drift); }
 .text-invalid { color: var(--invalid); }
@@ -268,7 +282,7 @@ svg { flex-shrink: 0; }
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.audit-secondary dt, .topology-summary dt { color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
+.audit-secondary dt { color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
 .audit-secondary dd { font-size: 1.35rem; font-weight: 650; margin-top: 4px; overflow-wrap: anywhere; }
 .compliance-summary { padding-inline-start: 24px; border-inline-start: 1px solid var(--line); min-width: 0; }
 .compliance-summary > p { margin-top: 5px; }
@@ -295,19 +309,20 @@ svg { flex-shrink: 0; }
 .data-state-error .state-title { color: var(--invalid); }
 .data-state .muted { margin-top: 8px; max-width: 58ch; }
 .data-state-loading { border-inline-start: 3px solid var(--accent); }
+.audit-overview .data-state-loading { min-height: 16rem; }
+.performance-panel .data-state-loading { min-height: 49rem; }
 .topology-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  padding: 0 0 20px;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 600;
+  padding: 0 0 12px;
   border-bottom: 1px solid var(--line);
 }
-.topology-summary div { display: flex; flex-direction: column-reverse; gap: 4px; }
-.topology-summary dd { font-weight: 700; font-size: 1.3rem; }
+.topology-panel .panel-heading { margin-bottom: 16px; }
 .topology-flow {
   display: flex;
   list-style: none;
-  padding: 28px 0;
+  padding: 20px 0;
   align-items: flex-start;
   justify-content: center;
 }
@@ -322,6 +337,7 @@ svg { flex-shrink: 0; }
   text-align: center;
 }
 .topology-symbol {
+  flex-shrink: 0;
   display: grid;
   width: 52px;
   height: 52px;
@@ -331,8 +347,9 @@ svg { flex-shrink: 0; }
   border-radius: 8px;
 }
 .topology-symbol.host { border-color: var(--control-border); color: var(--text); border-radius: 4px; }
-.topology-node strong { font-family: var(--mono); font-size: .9375rem; margin-top: 4px; }
-.topology-node > span:not(.topology-symbol), .topology-node small { color: var(--muted); font-size: .75rem; }
+.topology-node-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.topology-node strong { font-family: var(--mono); font-size: .9375rem; }
+.topology-node-label span, .topology-node small { color: var(--muted); font-size: .75rem; }
 .topology-connector {
   position: absolute;
   left: calc(50% + 26px);
@@ -354,10 +371,15 @@ svg { flex-shrink: 0; }
 .experiment-meta span, .experiment-meta strong { display: block; overflow-wrap: anywhere; }
 .experiment-meta span { font-size: .8125rem; color: var(--muted); margin-bottom: 4px; }
 .experiment-meta strong { font-size: .9375rem; font-weight: 650; }
+.chart-guide { color: var(--muted); font-size: .8125rem; margin-top: 14px; max-width: 100ch; }
 .performance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-.metric-comparison { min-width: 0; padding: 24px 0; }
+.metric-comparison { min-width: 0; padding: 18px 0; }
 .metric-comparison:nth-child(n+3) { border-top: 1px solid var(--line); }
-.metric-comparison h3 { margin-bottom: 16px; }
+.metric-comparison h3 { margin-bottom: 6px; }
+.metric-scale, .metric-context { color: var(--muted); font-size: .8125rem; }
+.metric-scale { font-variant-numeric: tabular-nums; }
+.metric-scale { margin-bottom: 10px; }
+.metric-context { max-width: 66ch; margin-top: 10px; }
 .unit-label { color: var(--muted); font-weight: 400; }
 .comparison-row + .comparison-row { margin-top: 14px; }
 .comparison-label { flex-wrap: wrap; }
@@ -376,6 +398,9 @@ svg { flex-shrink: 0; }
 .workspace-details > div { padding: 20px 0; border-top: 1px solid var(--line); }
 .workspace-details dt { font-size: .875rem; font-weight: 650; margin-bottom: 6px; }
 .workspace-details dd { color: var(--muted); max-width: 70ch; font-size: .9375rem; }
+.artifact-list { margin: 8px 0 0; padding-left: 1.25rem; list-style: disc; }
+.artifact-list li + li { margin-top: 4px; }
+.artifact-list code { font-family: var(--mono); font-size: .8125rem; overflow-wrap: anywhere; }
 .workspace-footer { padding-top: 20px; border-top: 1px solid var(--line); }
 
 .app-footer {
@@ -414,7 +439,6 @@ svg { flex-shrink: 0; }
   .page-container { padding: 24px 24px 40px; }
   .topbar, .app-footer { padding-inline: 24px; }
   .audit-overview-grid { gap: 24px; }
-  .page-context { display: none; }
 }
 
 @media (max-width: 900px) {
@@ -422,11 +446,13 @@ svg { flex-shrink: 0; }
   .compliance-summary { border-inline-start: 0; border-top: 1px solid var(--line); padding: 20px 0 0; }
   .performance-grid { column-gap: 24px; }
   .topology-flow { padding-block: 24px; }
+  .audit-overview .data-state-loading { min-height: 30rem; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (hover: none) {
   .desktop-sidebar, .desktop-menu-button { display: none; }
   .mobile-menu-button { display: inline-flex; }
+  .rail-tooltip { display: none; }
   .mobile-drawer[open] {
     display: block;
     position: fixed;
@@ -461,8 +487,9 @@ svg { flex-shrink: 0; }
   .drawer-inner .sidebar-bottom { margin-top: 24px; }
   .topbar { min-height: 60px; padding: 8px 16px; gap: 8px; }
   .topbar-start { gap: 8px; }
-  .breadcrumb { gap: 0; font-size: .8125rem; }
-  .breadcrumb > span { display: none; }
+  .breadcrumb { flex-direction: column; align-items: flex-start; gap: 2px; font-size: .8125rem; }
+  .breadcrumb > span, .rail-compact .breadcrumb > span { display: block; }
+  .rail-compact .breadcrumb > span::after { content: none; }
   .theme-toggle { padding-inline: 9px; flex-shrink: 0; }
   .page-container { padding: 24px 16px 32px; }
   .page-heading { margin-bottom: 20px; }
@@ -478,24 +505,37 @@ svg { flex-shrink: 0; }
   .status-label { text-align: start; }
   .audit-secondary { gap: 12px; }
   .audit-secondary dd { font-size: 1.15rem; }
-  .topology-summary { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr)); }
-  .topology-summary dt { font-size: .75rem; }
-  .topology-flow { flex-direction: column; align-items: center; gap: 0; padding: 24px 0; }
-  .topology-segment { flex: none; flex-direction: column; align-items: center; }
-  .topology-node { min-width: 0; gap: 3px; }
-  .topology-connector { position: static; flex: none; width: 2px; height: 22px; margin: 8px 0; }
+  .topology-flow { flex-direction: column; align-items: stretch; gap: 0; padding: 16px 0; }
+  .topology-segment { flex: none; flex-direction: column; align-items: flex-start; }
+  .topology-node { min-width: 0; flex-direction: row; gap: 12px; text-align: start; }
+  .topology-symbol { width: 44px; height: 44px; }
+  .topology-connector { position: static; flex: none; width: 2px; height: 12px; margin-inline-start: 21px; }
   .experiment-meta { grid-template-columns: 1fr 1fr; gap: 12px; }
   .experiment-meta > div:last-child { grid-column: 1 / -1; }
   .performance-grid { grid-template-columns: 1fr; }
   .metric-comparison + .metric-comparison { border-top: 1px solid var(--line); }
   .comparison-label { gap: 4px 8px; }
   .data-state { flex-direction: column; padding: 16px; }
+  .performance-panel .data-state-loading { min-height: 85rem; }
+}
+@media (max-width: 420px) {
+  .audit-overview .data-state-loading { min-height: 34rem; }
+  .performance-panel .data-state-loading { min-height: 92rem; }
 }
 @media (max-width: 360px) {
   .theme-toggle span { display: none; }
   .page-container { padding-inline: 12px; }
-  .topology-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .audit-secondary { grid-template-columns: 1fr; }
+  .audit-overview .data-state-loading { min-height: 38rem; }
+  .performance-panel .data-state-loading { min-height: 103rem; }
+}
+
+@media (forced-colors: active) {
+  .bar-track { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+  .bar-fill { forced-color-adjust: none; background: CanvasText; }
+  .topology-connector { forced-color-adjust: none; background: CanvasText; }
+  .sidebar-link.active { border-color: Highlight; color: Highlight; }
+  :focus-visible { outline-color: Highlight; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { Monitor, Router } from 'lucide-react'
+import { Monitor, Waypoints } from 'lucide-react'
 import type { DeviceListResponse } from '../../types/api'
 
 const topologyNodes = [
@@ -21,23 +21,20 @@ export default function NetworkTopology({ devices }: { devices: DeviceListRespon
         </div>
         <span className="status-label">Design view</span>
       </div>
-      <dl className="topology-summary">
-        <div><dt>Routers</dt><dd>3</dd></div>
-        <div><dt>Hosts</dt><dd>2</dd></div>
-        <div><dt>Links</dt><dd>4</dd></div>
-        <div><dt>Nodes</dt><dd>5</dd></div>
-      </dl>
+      <p className="topology-summary">{topologyNodes.filter(node => node.kind === 'router').length} routers · {topologyNodes.filter(node => node.kind === 'host').length} hosts · {topologyNodes.length - 1} links · {topologyNodes.length} nodes</p>
       <ol className="topology-flow" aria-label="Declared path from host H1 through routers R1, R2, R3 to host H2">
         {topologyNodes.map((node, index) => {
           const device = deviceMap.get(node.name)
-          const Icon = node.kind === 'host' ? Monitor : Router
+          const Icon = node.kind === 'host' ? Monitor : Waypoints
           return (
             <li className="topology-segment" key={node.name}>
               <div className="topology-node">
                 <span className={`topology-symbol ${node.kind}`}><Icon size={26} strokeWidth={1.6} aria-hidden="true" /></span>
-                <strong>{node.name}</strong>
-                <span>{node.kind === 'host' ? 'Linux host' : 'FRR router'}</span>
-                {device && <small>Connection: {device.connection_status}</small>}
+                <div className="topology-node-label">
+                  <strong>{node.name}</strong>
+                  <span>{node.kind === 'host' ? 'Linux host' : 'FRR router'}</span>
+                  {device && <small>Connection: {device.connection_status}</small>}
+                </div>
               </div>
               {index < topologyNodes.length - 1 && <span className="topology-connector" aria-hidden="true" />}
             </li>
