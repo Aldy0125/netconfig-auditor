@@ -1,83 +1,27 @@
-import {
-  ArrowDownRight,
-  CheckCircle2,
-  FileText,
-  Router,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import type { DashboardSummary } from '../../types/api'
 
-type MetricProps = {
-  label: string
-  value: string | number
-  description: string
-  icon: LucideIcon
-  tone: 'blue' | 'green' | 'amber' | 'cyan'
-}
-
-function MetricCard({
-  label,
-  value,
-  description,
-  icon: Icon,
-  tone,
-}: MetricProps) {
+export default function MetricCards({ summary }: { summary: DashboardSummary }) {
+  const number = new Intl.NumberFormat('en-US')
+  const score = summary.average_compliance_score_percent
   return (
-    <section className="metric-card">
-      <div className="metric-top">
-        <span>{label}</span>
-        <div className={`metric-icon ${tone}`}>
-          <Icon size={19} />
-        </div>
+    <div className="audit-focus">
+      <div className="primary-metric">
+        <span className="metric-label">Audits with configuration drift</span>
+        <strong className={summary.status_counts.drift > 0 ? 'metric-value text-drift' : 'metric-value'}>
+          {number.format(summary.status_counts.drift)}
+        </strong>
+        <span className="muted">of {number.format(summary.total_audits)} recorded audits</span>
       </div>
-      <div className="metric-value">{value}</div>
-      <div className="metric-description">{description}</div>
-    </section>
-  )
-}
-
-type MetricCardsProps = {
-  summary: DashboardSummary | null
-  loading: boolean
-}
-
-export default function MetricCards({
-  summary,
-  loading,
-}: MetricCardsProps) {
-  return (
-    <div className="metric-grid">
-      <MetricCard
-        label="Total Audits"
-        value={loading ? '—' : summary?.total_audits ?? '—'}
-        description="Historical audit reports"
-        icon={FileText}
-        tone="blue"
-      />
-
-      <MetricCard
-        label="Compliant"
-        value={loading ? '—' : summary?.status_counts.compliant ?? '—'}
-        description="Configurations matching baseline"
-        icon={CheckCircle2}
-        tone="green"
-      />
-
-      <MetricCard
-        label="Drift Detected"
-        value={loading ? '—' : summary?.status_counts.drift ?? '—'}
-        description="Configurations with differences"
-        icon={ArrowDownRight}
-        tone="amber"
-      />
-
-      <MetricCard
-        label="Devices with History"
-        value={loading ? '—' : summary?.devices_with_history ?? '—'}
-        description="Devices recorded in audit history"
-        icon={Router}
-        tone="cyan"
-      />
+      <dl className="audit-secondary">
+        <div>
+          <dt>Average compliance score</dt>
+          <dd>{score == null ? 'Not available' : `${score.toFixed(2)}%`}</dd>
+        </div>
+        <div>
+          <dt>Devices with audit history</dt>
+          <dd>{number.format(summary.devices_with_history)}</dd>
+        </div>
+      </dl>
     </div>
   )
 }

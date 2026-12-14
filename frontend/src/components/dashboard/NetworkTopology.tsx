@@ -1,100 +1,50 @@
-import {
-  Boxes,
-  CircleAlert,
-  Link2,
-  Monitor,
-  Network,
-  Router,
-} from 'lucide-react'
-
+import { Monitor, Router } from 'lucide-react'
 import type { DeviceListResponse } from '../../types/api'
 
 const topologyNodes = [
-  { name: 'H1', kind: 'host', segment: 'LAN 1' },
-  { name: 'R1', kind: 'router', segment: '10.10.12.0/30' },
-  { name: 'R2', kind: 'router', segment: 'Core Router' },
-  { name: 'R3', kind: 'router', segment: '10.10.23.0/30' },
-  { name: 'H2', kind: 'host', segment: 'LAN 2' },
+  { name: 'H1', kind: 'host' },
+  { name: 'R1', kind: 'router' },
+  { name: 'R2', kind: 'router' },
+  { name: 'R3', kind: 'router' },
+  { name: 'H2', kind: 'host' },
 ] as const
 
-type NetworkTopologyProps = {
-  devices: DeviceListResponse | null
-}
-
-export default function NetworkTopology({
-  devices,
-}: NetworkTopologyProps) {
-  const deviceMap = new Map(
-    (devices?.items ?? []).map((device) => [device.name, device]),
-  )
+export default function NetworkTopology({ devices }: { devices: DeviceListResponse | null }) {
+  const deviceMap = new Map((devices?.items ?? []).map(device => [device.name, device]))
 
   return (
-    <section className="panel topology-panel">
+    <section className="panel topology-panel" aria-labelledby="topology-title">
       <div className="panel-heading">
-        <div className="panel-title">
-          <div className="panel-icon blue">
-            <Network size={19} />
-          </div>
-          <div>
-            <h2>Network Topology</h2>
-            <p>Declared Containerlab topology · 3 routers · 2 hosts</p>
-          </div>
+        <div>
+          <h2 id="topology-title">Declared network topology</h2>
+          <p className="muted">Containerlab · FRRouting · OSPF Area 0</p>
         </div>
-        <span className="neutral-badge">DESIGN VIEW</span>
+        <span className="status-label">Design view</span>
       </div>
-
-      <div className="topology-summary">
-        <div><Router size={16} /><strong>3</strong><span>Routers</span></div>
-        <div><Monitor size={16} /><strong>2</strong><span>Hosts</span></div>
-        <div><Link2 size={16} /><strong>4</strong><span>Links</span></div>
-        <div><Boxes size={16} /><strong>5</strong><span>Nodes</span></div>
-      </div>
-
-      <div className="topology-stage">
-        <div className="topology-stage-label">H1 — R1 — R2 — R3 — H2</div>
-        <div className="topology-flow">
-          {topologyNodes.map((node, index) => {
-            const device = deviceMap.get(node.name)
-
-            const state =
-              node.kind === 'host'
-                ? 'Defined host'
-                : device?.connection_status === 'unknown'
-                  ? 'State unknown'
-                  : device?.connection_status ?? 'Not returned'
-
-            const NodeIcon = node.kind === 'host' ? Monitor : Router
-
-            return (
-              <div className="topology-segment" key={node.name}>
-                <div className={`topology-node ${node.kind}`}>
-                  <div className="topology-node-icon">
-                    <NodeIcon size={25} />
-                  </div>
-                  <strong>{node.name}</strong>
-                  <span>{node.kind === 'host' ? 'Host' : 'FRR Router'}</span>
-                  <small>{state}</small>
-                </div>
-
-                {index < topologyNodes.length - 1 && (
-                  <div className="topology-connector">
-                    <span />
-                    <i />
-                  </div>
-                )}
+      <dl className="topology-summary">
+        <div><dt>Routers</dt><dd>3</dd></div>
+        <div><dt>Hosts</dt><dd>2</dd></div>
+        <div><dt>Links</dt><dd>4</dd></div>
+        <div><dt>Nodes</dt><dd>5</dd></div>
+      </dl>
+      <ol className="topology-flow" aria-label="Declared path from host H1 through routers R1, R2, R3 to host H2">
+        {topologyNodes.map((node, index) => {
+          const device = deviceMap.get(node.name)
+          const Icon = node.kind === 'host' ? Monitor : Router
+          return (
+            <li className="topology-segment" key={node.name}>
+              <div className="topology-node">
+                <span className={`topology-symbol ${node.kind}`}><Icon size={26} strokeWidth={1.6} aria-hidden="true" /></span>
+                <strong>{node.name}</strong>
+                <span>{node.kind === 'host' ? 'Linux host' : 'FRR router'}</span>
+                {device && <small>Connection: {device.connection_status}</small>}
               </div>
-            )
-          })}
-        </div>
-      </div>
-
-      <div className="topology-note">
-        <CircleAlert size={16} />
-        <span>
-          This is the declared topology. Live interface and OSPF adjacency
-          status have not yet been verified by the API.
-        </span>
-      </div>
+              {index < topologyNodes.length - 1 && <span className="topology-connector" aria-hidden="true" />}
+            </li>
+          )
+        })}
+      </ol>
+      <p className="panel-note"><strong>Declared, not live.</strong> The API does not verify interface connectivity or OSPF adjacency.</p>
     </section>
   )
 }

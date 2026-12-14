@@ -253,6 +253,8 @@ The dashboard custom domain is planned as `dashboard.alldyputra.my.id`.
 
 The Overview page uses dedicated public API endpoints.
 
+The frontend follows the Engineering Audit Console direction in [DESIGN.md](DESIGN.md), with a shared light/dark theme, responsive navigation, and historical audit evidence as the primary focus. See the [frontend verification report](docs/frontend-redesign-verification.md) for the Anti-Slop gate and browser regression checks.
+
 ### Dashboard Components
 
 | Component | Responsibility |
@@ -260,10 +262,9 @@ The Overview page uses dedicated public API endpoints.
 | `MetricCards.tsx` | Audit and compliance metrics |
 | `NetworkTopology.tsx` | Declared network topology context |
 | `ComplianceSummary.tsx` | Historical audit distribution |
-| `RecentAuditResults.tsx` | Recent audit information |
-| `DeviceInventory.tsx` | Declared device inventory |
-| `BackupSummary.tsx` | Backup information |
-| `NetworkPerformance.tsx` | TCP and UDP performance metrics |
+| `NetworkPerformance.tsx` | Recorded TCP and UDP performance comparisons and methodology |
+| `ExperimentEvidence.tsx` | Public experiment retrieval and retry |
+| `DataState.tsx` | Loading, unavailable, empty, and retry states |
 
 ### Public Data Sources
 
@@ -274,7 +275,7 @@ The Overview page retrieves:
 
 Public endpoints return sanitized information rather than raw configuration evidence, device credentials, or private audit records.
 
-The current device inventory represents declared manifest information, not verified live connectivity.
+The topology represents the declared Containerlab design, not verified live connectivity. Private workspace routes remain available only in private frontend mode. Unconnected workflows are explicitly labeled; the Automated Testing workspace can display recorded public experiment evidence without executing tests.
 
 ---
 
@@ -386,7 +387,7 @@ The public experiment API exposes aggregated and sanitized metrics.
 | TypeScript | Application development |
 | Vite | Frontend development and build |
 | Tailwind CSS | Styling |
-| Recharts | Data visualization |
+| Recharts | Available charting dependency; Overview uses labeled CSS comparison bars |
 | Lucide React | Interface icons |
 | React Router | Application navigation |
 

@@ -1,0 +1,321 @@
+"""Browser regression checks against the project's running APIs, without invented records.
+
+Run the backend, public frontend, private frontend and optional empty-history
+backend as described in docs/frontend-redesign-verification.md.
+"""
+
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+PUBLIC = os.getenv("NCA_PUBLIC_URL", "http://127.0.0.1:5173")
+PRIVATE = os.getenv("NCA_PRIVATE_URL", "http://127.0.0.1:5174")
+EMPTY_API = os.getenv("NCA_EMPTY_API_URL")
+CHROMIUM = os.getenv("NCA_CHROMIUM")
+SCREENSHOTS = os.getenv("NCA_SCREENSHOTS")
+ROUTES = {
+    "infrastructure": "Infrastructure as Code",
+    "automation": "Configuration Automation",
+    "audit": "Validation & Audit",
+    "backup": "Backup & Restoration",
+    "testing": "Automated Testing",
+    "version-control": "Version Control",
+}
+SUMMARY = "**/api/public/summary"
+EXPERIMENT = "**/api/public/experiments/normal-operation"
+
+
+def screenshot(page, name):
+    if SCREENSHOTS:
+        directory = Path(SCREENSHOTS)
+        directory.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=directory / f"{name}.png", full_page=True)
+
+
+def assert_layout(page, width, height=900):
+    page.set_viewport_size({"width": width, "height": height})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+        f"Page overflows at {width}px on {page.url}"
+    )
+    bad_targets = page.evaluate(
+        """() => Array.from(document.querySelectorAll('button, a[href]'))
+          .filter(el => el.checkVisibility() && !el.classList.contains('skip-link'))
+          .filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width < 43.9 || r.height < 43.9 ||
+              getComputedStyle(el).cursor !== 'pointer';
+          }).map(el => el.outerHTML)"""
+    )
+    assert not bad_targets, bad_targets
+
+
+def contrast_checks(page):
+    values = page.evaluate(
+        """() => {
+          const style = getComputedStyle(document.documentElement);
+          return Object.fromEntries(
+            ['canvas', 'surface', 'text', 'muted', 'accent', 'accent-soft', 'hover',
+             'compliant', 'drift', 'invalid', 'control-border', 'track']
+              .map(name => [name, style.getPropertyValue('--' + name).trim()]));
+        }"""
+    )
+
+    def luminance(color):
+        rgb = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb]
+        return sum(v * w for v, w in zip(linear, (.2126, .7152, .0722)))
+
+    def ratio(fg, bg):
+        a, b = sorted((luminance(values[fg]), luminance(values[bg])))
+        return (b + .05) / (a + .05)
+
+    text_pairs = [
+        (fg, bg) for fg in ("text", "muted", "accent", "compliant", "drift", "invalid")
+        for bg in ("canvas", "surface")
+    ] + [("accent", "accent-soft"), ("muted", "accent-soft"), ("accent", "hover"),
+         ("text", "hover"), ("text", "track"), ("accent", "track")]
+    nontext_pairs = [
+        ("control-border", "canvas"), ("control-border", "surface"), ("accent", "surface"),
+        ("accent", "canvas"), ("control-border", "track"), ("compliant", "track"),
+        ("drift", "track"), ("invalid", "track"),
+    ]
+    for fg, bg in text_pairs:
+        assert ratio(fg, bg) >= 4.5, (fg, bg, ratio(fg, bg))
+    for fg, bg in nontext_pairs:
+        assert ratio(fg, bg) >= 3, (fg, bg, ratio(fg, bg))
+    print(f"Contrast: {len(text_pairs)} text pairs ≥ 4.5:1; {len(nontext_pairs)} non-text pairs ≥ 3:1")
+
+
+def wait_evidence(page):
+    expect(page.get_by_text("Audits with configuration drift")).to_be_visible()
+    expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
+
+
+def verify_real_evidence(page):
+    summary = page.request.get(PUBLIC + "/api/public/summary").json()
+    experiment = page.request.get(PUBLIC + "/api/public/experiments/normal-operation").json()
+    expect(page.locator(".primary-metric .metric-value")).to_have_text(
+        f"{summary['status_counts']['drift']:,}"
+    )
+    expect(page.locator(".primary-metric")).to_contain_text(f"{summary['total_audits']:,} recorded audits")
+    for count in ("compliant", "drift", "invalid"):
+        expect(page.locator(f".distribution-label .text-{count}")).to_have_text(
+            f"{summary['status_counts'][count]:,}"
+        )
+    expect(page.locator(".audit-secondary dd").first).to_have_text(
+        f"{summary['average_compliance_score_percent']:.2f}%"
+    )
+    for index, (protocol, metric) in enumerate(
+        [("tcp", "throughput_mbps"), ("udp", "throughput_mbps"),
+         ("udp", "jitter_ms"), ("udp", "packet_loss_percent")]
+    ):
+        section = page.locator(".metric-comparison").nth(index)
+        for row, direction in enumerate(("forward", "reverse")):
+            mean = experiment["protocols"][protocol][direction][metric]["mean"]
+            formatted = f"{mean:,.3f}".rstrip("0").rstrip(".")
+            expect(section.locator(".comparison-label strong").nth(row)).to_contain_text(formatted)
+    expect(page.get_by_role("list", name="Declared path from host H1 through routers R1, R2, R3 to host H2").locator("li")).to_have_count(5)
+    expect(page.get_by_text("Declared, not live.")).to_be_visible()
+    print("Public API evidence: exact displayed summary and all eight experimental means match real responses")
+
+
+def test_drawer(page):
+    trigger = page.get_by_role("button", name="Open navigation menu")
+    trigger.focus()
+    page.keyboard.press("Enter")
+    drawer = page.get_by_role("dialog")
+    expect(drawer).to_be_visible()
+    expect(trigger).to_have_attribute("aria-expanded", "true")
+    close = drawer.get_by_role("button", name="Close navigation menu")
+    expect(close).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(drawer.get_by_role("link").first).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(close).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(drawer).not_to_be_visible()
+    expect(trigger).to_be_focused()
+    trigger.click()
+    close.click()
+    expect(drawer).not_to_be_visible()
+    trigger.click()
+    page.mouse.click(page.viewport_size["width"] - 2, 80)
+    expect(drawer).not_to_be_visible()
+
+
+def test_public(browser):
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="light")
+    errors = []
+    private_requests = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    page.on("request", lambda request: private_requests.append(request.url) if "/api/v1/" in request.url else None)
+    page.goto(PUBLIC)
+    wait_evidence(page)
+    verify_real_evidence(page)
+    expect(page.get_by_role("navigation").get_by_role("link")).to_have_count(1)
+    expect(page.locator("h1")).to_have_count(1)
+    assert page.title() == "Project Overview | NetConfig Auditor"
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("link", name="Skip to content")).to_be_focused()
+    assert page.locator(".skip-link").evaluate("el => getComputedStyle(el).outlineStyle") == "solid"
+    page.keyboard.press("Enter")
+    expect(page.locator("main")).to_be_focused()
+
+    for theme in ("light", "dark"):
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        contrast_checks(page)
+        for width in (1440, 1280, 1100, 1024, 900, 768, 767, 580, 390, 320):
+            assert_layout(page, width)
+        screenshot(page, f"public-{theme}-mobile")
+        test_drawer(page)
+        page.get_by_role("button", name="Open navigation menu").click()
+        page.get_by_role("dialog").get_by_role("link", name="Overview").click()
+        expect(page.get_by_role("dialog")).not_to_be_visible()
+        assert_layout(page, 1440)
+        page.get_by_role("button", name="Collapse sidebar").click()
+        expect(page.get_by_role("button", name="Expand sidebar")).to_have_attribute("aria-expanded", "false")
+        expect(page.get_by_role("link", name="Overview")).to_have_attribute("aria-current", "page")
+        page.get_by_role("button", name="Expand sidebar").click()
+        page.get_by_role("link", name="Overview").click()
+        expect(page.get_by_role("heading", name="Project Overview")).to_be_visible()
+        screenshot(page, f"public-{theme}-desktop")
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+            page.reload()
+            wait_evidence(page)
+
+    page.goto(PUBLIC + "/audit")
+    expect(page.get_by_role("heading", name="Project Overview")).to_be_visible()
+    assert page.url.rstrip("/") == PUBLIC.rstrip("/")
+    assert not private_requests, private_requests
+    assert not errors, errors
+    page.close()
+    print("Public: both themes, 10 widths, all controls, private route rejection, no console errors or private requests")
+
+
+def test_private(browser):
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+    errors = []
+    private_requests = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    page.on("request", lambda request: private_requests.append(request.url) if "/api/v1/" in request.url else None)
+    page.goto(PRIVATE)
+    wait_evidence(page)
+    for theme in ("dark", "light"):
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        contrast_checks(page)
+        for path, title in ROUTES.items():
+            assert_layout(page, 1440)
+            page.get_by_role("link", name=title, exact=(path == "testing")).click()
+            expect(page.get_by_role("heading", name=title, level=1)).to_be_visible()
+            expect(page.get_by_role("link", name=title, exact=(path == "testing"))).to_have_attribute("aria-current", "page")
+            expect(page.get_by_text("Not connected to this interface", exact=True)).to_be_visible()
+            if path == "testing":
+                expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
+            else:
+                expect(page.get_by_text("Integration coming soon")).to_be_visible()
+            for width in (1024, 768, 390, 320):
+                assert_layout(page, width)
+            screenshot(page, f"private-{theme}-{path}")
+            page.get_by_role("link", name="Return to Overview").click()
+            wait_evidence(page)
+
+        assert_layout(page, 390)
+        test_drawer(page)
+        for path, title in ROUTES.items():
+            page.get_by_role("button", name="Open navigation menu").click()
+            drawer = page.get_by_role("dialog")
+            drawer.get_by_role("link", name=title, exact=(path == "testing")).click()
+            expect(drawer).not_to_be_visible()
+            expect(page.get_by_role("heading", name=title, level=1)).to_be_visible()
+            page.get_by_role("link", name="Return to Overview").click()
+            wait_evidence(page)
+        assert_layout(page, 1440)
+        page.get_by_role("button", name="Collapse sidebar").click()
+        page.get_by_role("link", name="Infrastructure as Code", exact=False).click()
+        expect(page.get_by_role("heading", name="Infrastructure as Code", level=1)).to_be_visible()
+        page.get_by_role("button", name="Expand sidebar").click()
+        screenshot(page, f"private-{theme}-desktop")
+        page.get_by_role("link", name="Return to Overview").click()
+        wait_evidence(page)
+        if theme == "dark":
+            page.get_by_role("button", name="Switch to light mode").click()
+
+    assert not errors, errors
+    assert not private_requests, private_requests
+    page.close()
+    print("Private: six routes in both themes, responsive drawer navigation, compact rail and return links; no private API requests or console errors")
+
+
+def test_states(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="light")
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    held = []
+    page.route(SUMMARY, lambda route: held.append(route))
+    page.route(EXPERIMENT, lambda route: held.append(route))
+    page.goto(PUBLIC, wait_until="domcontentloaded")
+    expect(page.get_by_text("Loading audit history")).to_be_visible()
+    expect(page.get_by_text("Loading experiment results")).to_be_visible()
+    for route in held:
+        route.continue_()
+    page.unroute(SUMMARY)
+    page.unroute(EXPERIMENT)
+    wait_evidence(page)
+    print("Loading: both real requests held and released; both panels resolve")
+
+    for theme in ("light", "dark"):
+        if theme == "dark":
+            page.get_by_role("button", name="Switch to dark mode").click()
+        for pattern, message, section, other in (
+            (SUMMARY, "Audit summary could not be loaded", ".audit-overview", "Network performance evidence"),
+            (EXPERIMENT, "Experiment results could not be loaded", ".performance-panel", "Configuration audit history"),
+        ):
+            page.route(pattern, lambda route: route.abort())
+            page.reload()
+            expect(page.get_by_text(message)).to_be_visible()
+            expect(page.get_by_role("heading", name=other)).to_be_visible()
+            if pattern == SUMMARY:
+                expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
+            else:
+                expect(page.get_by_text("Audits with configuration drift")).to_be_visible()
+            assert_layout(page, 390)
+            page.unroute(pattern)
+            page.locator(section).get_by_role("button", name="Retry").click()
+            wait_evidence(page)
+            expect(page.locator(section)).to_be_focused()
+        if EMPTY_API:
+            page.route(SUMMARY, lambda route: route.fulfill(
+                response=route.fetch(url=EMPTY_API + "/api/public/summary")
+            ))
+            page.reload()
+            expect(page.get_by_text("No audit reports recorded")).to_be_visible()
+            expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
+            screenshot(page, f"empty-{theme}")
+            page.unroute(SUMMARY)
+            page.locator(".audit-overview").get_by_role("button", name="Retry").click()
+            wait_evidence(page)
+        page.add_style_tag(content="html { font-size: 32px !important; }")
+        assert_layout(page, 390)
+        page.reload()
+        wait_evidence(page)
+
+    assert not page_errors, page_errors
+    page.close()
+    print("Loading, isolated API aborts, retry, real empty history (if configured), 200% text size in both themes")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=CHROMIUM or None, headless=True,
+        )
+        try:
+            test_public(browser)
+            test_private(browser)
+            test_states(browser)
+        finally:
+            browser.close()

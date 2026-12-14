@@ -1,5 +1,4 @@
 import {
-  Activity,
   Blocks,
   DatabaseBackup,
   FlaskConical,
@@ -8,102 +7,92 @@ import {
   Network,
   ScanSearch,
   Workflow,
-  X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
-type SidebarProps = {
-  isMobileOpen: boolean
-  onClose: () => void
-}
-
-const navigation: {
+type Destination = {
   label: string
   path: string
   icon: LucideIcon
-}[] = [
-  { label: 'Overview', path: '/', icon: LayoutDashboard },
-  { label: 'Infrastructure as Code', path: '/infrastructure', icon: Blocks },
-  { label: 'Configuration Automation', path: '/automation', icon: Workflow },
-  { label: 'Validation & Audit', path: '/audit', icon: ScanSearch },
-  { label: 'Backup & Restoration', path: '/backup', icon: DatabaseBackup },
-  { label: 'Automated Testing', path: '/testing', icon: FlaskConical },
-  { label: 'Version Control', path: '/version-control', icon: GitBranch },
+  comingSoon?: boolean
+}
+
+const overview: Destination = { label: 'Overview', path: '/', icon: LayoutDashboard }
+
+const groups: { label: string; items: Destination[] }[] = [
+  {
+    label: 'Plan & change',
+    items: [
+      { label: 'Infrastructure as Code', path: '/infrastructure', icon: Blocks, comingSoon: true },
+      { label: 'Configuration Automation', path: '/automation', icon: Workflow, comingSoon: true },
+    ],
+  },
+  {
+    label: 'Verify & recover',
+    items: [
+      { label: 'Validation & Audit', path: '/audit', icon: ScanSearch, comingSoon: true },
+      { label: 'Backup & Restoration', path: '/backup', icon: DatabaseBackup, comingSoon: true },
+      { label: 'Automated Testing', path: '/testing', icon: FlaskConical },
+    ],
+  },
+  {
+    label: 'Trace changes',
+    items: [{ label: 'Version Control', path: '/version-control', icon: GitBranch, comingSoon: true }],
+  },
 ]
 
 const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
 
 export default function Sidebar({
-  isMobileOpen,
-  onClose,
-}: SidebarProps) {
+  compact = false,
+  onNavigate,
+}: {
+  compact?: boolean
+  onNavigate?: () => void
+}) {
+  function renderLink({ label, path, icon: Icon, comingSoon }: Destination) {
+    return (
+      <NavLink
+        key={path}
+        to={path}
+        end={path === '/'}
+        onClick={onNavigate}
+        aria-label={comingSoon ? `${label}, coming soon` : label}
+        title={compact ? (comingSoon ? `${label} (Coming soon)` : label) : undefined}
+        className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+      >
+        <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span className="nav-text">
+          {label}
+          {comingSoon && <small>Coming soon</small>}
+        </span>
+      </NavLink>
+    )
+  }
+
   return (
-    <aside
-      id="main-navigation"
-      className={`sidebar ${isMobileOpen ? 'sidebar-open' : ''}`}
-      aria-label="Main navigation"
-    >
+    <div className={`sidebar-content${compact ? ' compact' : ''}`}>
       <div className="sidebar-brand">
-        <div className="brand-icon">
-          <Network size={25} />
+        <Network size={28} strokeWidth={1.8} className="brand-mark" aria-hidden="true" />
+        <div className="brand-text">
+          <strong>NetConfig Auditor</strong>
+          <span>Network Automation & IaC</span>
         </div>
-        <div>
-          <div className="brand-name">NetConfig</div>
-          <div className="brand-subtitle">AUDITOR PLATFORM</div>
-        </div>
-
-        <button
-          type="button"
-          className="mobile-drawer-close"
-          aria-label="Close navigation menu"
-          onClick={onClose}
-        >
-          <X size={20} />
-        </button>
       </div>
-
-      <div className="sidebar-section-label">MAIN WORKSPACE</div>
-
-      <nav className="sidebar-nav">
-        {navigation
-          .filter(({ path }) => !isPublicMode || path === '/')
-          .map(({ label, path, icon: Icon }) => (
-          <NavLink
-            key={path}
-            to={path}
-            end={path === '/'}
-            onClick={onClose}
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? 'active' : ''}`
-            }
-          >
-            <Icon size={19} strokeWidth={1.8} />
-            <span>{label}</span>
-            {path === '/' && <span className="nav-indicator" />}
-          </NavLink>
+      <nav aria-label="Main navigation" className="sidebar-nav">
+        {renderLink(overview)}
+        {!isPublicMode && groups.map((group) => (
+          <div className="nav-group" key={group.label}>
+            <span className="nav-group-label">{group.label}</span>
+            {group.items.map(renderLink)}
+          </div>
         ))}
       </nav>
-
       <div className="sidebar-bottom">
-        <div className="sidebar-lab-card">
-          <div className="lab-card-icon">
-            <Activity size={18} />
-          </div>
-          <div>
-            <strong>Network Lab</strong>
-            <span>3 routers · 2 hosts declared</span>
-          </div>
-        </div>
-
-        <div className="sidebar-footer">
-          <div className="avatar">PT</div>
-          <div className="profile-info">
-            <strong>Project Team</strong>
-            <span>Multi-role workspace</span>
-          </div>
-        </div>
+        <span className="sidebar-mode">{isPublicMode ? 'Public overview' : 'Private workspace'}</span>
+        <span className="sidebar-context">Project 4 · Network lab</span>
       </div>
-    </aside>
+    </div>
   )
 }
