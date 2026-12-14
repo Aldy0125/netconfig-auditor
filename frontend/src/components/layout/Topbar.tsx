@@ -34,7 +34,13 @@ export default function Topbar({
       <div className="topbar-actions">
         <span className="environment-label">
           <span className="environment-dot" />
-          Development Environment
+          {import.meta.env.DEV
+            ? 'Development Environment'
+            : import.meta.env.VITE_VERCEL_ENV === 'production'
+              ? 'Production Environment'
+              : import.meta.env.VITE_VERCEL_ENV === 'preview'
+                ? 'Preview Environment'
+                : 'Production Build'}
         </span>
 
         <button className="icon-button" aria-label="Help">
