@@ -1,306 +1,1077 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/miqdadbadjuber/anti-slop/raw/main/assets/antislop-banner.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/miqdadbadjuber/anti-slop/raw/main/assets/antislop-banner-light.png">
-    <img src="https://github.com/miqdadbadjuber/anti-slop/raw/main/assets/antislop-banner-light.png" alt="antislop" width="100%" />
-  </picture>
-</p>
+# NetConfig Auditor
 
-<div align="center">
+### Network Automation & Infrastructure as Code
 
-# Rules for AI Coding Agents
+**Project 4: Network Automation and Infrastructure as Code**
 
-<code>npx antislop-ai</code>
+NetConfig Auditor is a network configuration automation and auditing platform designed to manage, validate, monitor configuration consistency, and maintain network infrastructure through an Infrastructure as Code (IaC) approach.
 
-[Website](https://antislop.ai.id) · [Guide](GUIDE.md) · [Roadmap](ROADMAP.md) · [Install](#install) · [Skills](#skills) · [FAQ](#faq)
+The platform combines Python, Ansible, FRRouting, Containerlab, FastAPI, and React to support configuration management, compliance auditing, backup integrity verification, network performance experiments, and version control.
 
-[![npm version](https://img.shields.io/npm/v/antislop-ai?style=flat-square&color=cb3837&label=npm)](https://www.npmjs.com/package/antislop-ai)
-[![Node.js](https://img.shields.io/badge/Node.js-20.12%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](cli/package.json)
-[![skills.sh](https://skills.sh/b/miqdadbadjuber/anti-slop?style=flat-square)](https://skills.sh/miqdadbadjuber/anti-slop)
-[![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/VWKggJfHFR)
-
-<a href="https://trendshift.io/repositories/137042?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-137042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/137042/daily?language=JavaScript" alt="Trendshift Daily Trending" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/137042?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-137042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/137042/weekly?language=JavaScript" alt="miqdadbadjuber%2Fanti-slop | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/137042?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-137042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/137042/monthly?language=JavaScript" alt="Trendshift Monthly Trending" width="250" height="55"/></a>
-
-</div>
+Developed as an academic engineering project, NetConfig Auditor emphasizes reproducibility, configuration integrity, automation safety, and evidence-based network validation.
 
 ---
 
-**antislop** is a rulebook an AI coding agent reads when a task generates, edits, or reviews UI, web pages, user-facing copy, or code comments. It stops generic UI, text, and AI-shaped code, and it is a filter, not a style guide: no colors, fonts, or layouts prescribed, direction stays yours. Inside are 40 rules in three tiers, a Liveliness Toolkit, a mandatory PASS/FAIL report, and seven skills that load only when a task needs them. It cannot invent direction, so DESIGN.md supplies that, and antislop never beautifies on its own.
+## Table of Contents
 
-## Before and after
+- [Project Overview](#project-overview)
+- [Project Objectives](#project-objectives)
+- [Key Features](#key-features)
+- [System Architecture](#system-architecture)
+- [Public Dashboard](#public-dashboard)
+- [Network Topology](#network-topology)
+- [Network Performance Experiments](#network-performance-experiments)
+- [Technology Stack](#technology-stack)
+- [Repository Structure](#repository-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Running the Application](#running-the-application)
+- [API Documentation](#api-documentation)
+- [API Authentication and Security](#api-authentication-and-security)
+- [Cloudflare Tunnel Deployment](#cloudflare-tunnel-deployment)
+- [Backup and Restoration](#backup-and-restoration)
+- [Testing](#testing)
+- [Current Development Status](#current-development-status)
+- [Development Roadmap](#development-roadmap)
 
-Each pair below is one brief, run twice, so the difference is visible side by side.
+---
 
-### UI
+## Project Overview
 
-With /antislop-ui. antislop alone is not the after. It removes the slop and stops there; direction comes from `DESIGN.md`. For UI work you intend to ship, that file is mandatory: without it the result is labelled a draft without direction. The pair below is the result.
+Network infrastructure requires consistent configuration, reliable validation, and controlled change management.
 
-| **Before: without antislop** | **After: antislop + `DESIGN.md`** |
-|:--|:--|
-| <a href="assets/compare/ui/without.webp"><img src="assets/compare/ui/without.webp" alt="The before: a generic landing page with a sparkle logo, a NEXT-GEN AI 2.0 beta pill above the headline, and a fake terminal reporting 0.0001ms latency" width="100%"></a> | <a href="assets/compare/ui/w-all.webp"><img src="assets/compare/ui/w-all.webp" alt="The after: the same page with antislop and DESIGN.md, a full-bleed illustrated hero with one honest headline and project-specific navigation" width="100%"></a> |
-| This is what most AI output looks like: slop everywhere once you take a closer look. | Much better. antislop kills the slop, and `DESIGN.md` gives it a real visual direction. |
+Manual configuration increases the risk of human error, configuration drift, inconsistent device settings, and difficult recovery procedures.
 
-The two partial states are worth seeing, because each one shows why the other half matters:
+NetConfig Auditor addresses these challenges through a desired-state auditing workflow.
 
-| **Partial: antislop alone** | **Partial: `DESIGN.md` alone** |
-|:--|:--|
-| <a href="assets/compare/ui/w-antislop.webp"><img src="assets/compare/ui/w-antislop.webp" alt="Partial result: antislop with no design direction, a plain dark layout with the invented numbers removed" width="100%"></a> | <a href="assets/compare/ui/w-design.webp"><img src="assets/compare/ui/w-design.webp" alt="Partial result: DESIGN.md with no filter, a photographic hero with stat cards still reading 10,000% ROI Synergy Multiplier" width="100%"></a> |
-| The slop is gone, but so is the direction. That is why antislop needs a `DESIGN.md`. | The direction is there, but honestly it is still far from good: the slop still shows. |
+The auditing process includes:
 
-<br>
+1. Define the desired network configuration.
+2. Execute network automation.
+3. Collect running configuration evidence.
+4. Normalize configuration data.
+5. Generate canonical SHA-256 hashes.
+6. Compare desired and actual configurations.
+7. Detect configuration drift.
+8. Evaluate compliance.
+9. Generate audit reports.
+10. Maintain historical evidence.
 
-<details>
-<summary>Click here for the other before and after examples</summary>
+The platform focuses on network automation and Infrastructure as Code rather than general-purpose network monitoring.
 
-### Copywriting
+## Project Objectives
 
-With /antislop-copywriting. One prompt, run twice.
+- Automate network device configuration.
+- Implement Infrastructure as Code.
+- Validate network configuration consistency.
+- Detect unauthorized configuration changes.
+- Generate auditable configuration reports.
+- Implement secure configuration backup and restoration.
+- Perform automated network testing.
+- Maintain configuration changes through version control.
 
-| **Before** | **After** |
-|:--|:--|
-| <a href="assets/compare/copywriting/before.png"><img src="assets/compare/copywriting/before.png" alt="The before: an AI written Discord launch post with NEW DROP in capitals, emoji bullets, and hype in every line" width="100%"></a> | <a href="assets/compare/copywriting/after.png"><img src="assets/compare/copywriting/after.png" alt="The after: the same post in plain sentences, with a note to cut any line that has nothing real to say" width="100%"></a> |
+## Key Features
 
-### Accessibility
+### 1. Automated Configuration
 
-With /antislop-human. One sign-in form, run twice.
+- Automated device access through SSH.
+- FRRouting configuration verification.
+- Running configuration collection.
+- Evidence collection.
+- Backup collection.
+- Controlled automation workflows using Ansible.
 
-| **Before** | **After** |
-|:--|:--|
-| <a href="assets/compare/human/before.png"><img src="assets/compare/human/before.png" alt="The before: a sign-in form with pale grey labels, a radio button, and blue body links" width="100%"></a> | <a href="assets/compare/human/after.png"><img src="assets/compare/human/after.png" alt="The after: the same form with darker labels, a checkbox, underlined links, and a solid black button" width="100%"></a> |
+### 2. Infrastructure as Code
 
-### Mobile layout
+- Containerlab topology definitions.
+- Device inventory.
+- Ansible inventory.
+- Network configuration templates.
+- Desired-state configuration.
 
-With /antislop-layoutmobile. One dashboard on a phone, run twice.
+### 3. Configuration Validation
 
-| **Before** | **After** |
-|:--|:--|
-| <a href="assets/compare/layoutmobile/before.png"><img src="assets/compare/layoutmobile/before.png" alt="The before: a desktop finance dashboard squeezed onto a phone with a clipped headline and a wide table" width="100%"></a> | <a href="assets/compare/layoutmobile/after.png"><img src="assets/compare/layoutmobile/after.png" alt="The after: the same screen with a donut chart, stacked allocation bars, and one readable column" width="100%"></a> |
+- Configuration normalization.
+- Canonical SHA-256 hashing.
+- Configuration comparison.
+- Configuration diff generation.
+- Drift detection.
+- Compliance evaluation.
+- JSON audit report generation.
+- Historical audit management.
 
-### Code
+### 4. Backup and Restoration
 
-With /antislop-code. One file, run twice.
+- Filesystem backup.
+- Filesystem and runtime backup.
+- Backup manifest generation.
+- SHA-256 checksum generation.
+- Backup integrity verification.
+- Sandbox configuration restoration.
+- Protection against accidental backup overwrites.
 
-| **Before** | **After** |
-|:--|:--|
-| <a href="assets/compare/code/before.png"><img src="assets/compare/code/before.png" alt="The before: Python with box-drawing section banners, emoji, and a comment restating every constant" width="100%"></a> | <a href="assets/compare/code/after.png"><img src="assets/compare/code/after.png" alt="The after: the same code with the banners and emoji gone and one comment left where it says something" width="100%"></a> |
+### 5. Automated Network Testing
 
-</details>
+- Configuration consistency testing.
+- Drift detection.
+- Backup integrity testing.
+- Restoration validation.
+- TCP throughput measurement.
+- UDP jitter and packet-loss measurement.
+- Network failure and recovery experiments.
 
-## Install
+### 6. Public Dashboard
 
-antislop ships as standard agent skills: one folder per skill, holding a `SKILL.md`. Installation differs per agent, so pick the section for the one you use. Each route is walked through from zero, with update and removal, in [GUIDE.md](GUIDE.md#install-update-and-remove).
+The React dashboard provides a public-facing interface for displaying:
 
-### The installer (recommended)
+- Historical compliance summary.
+- Audit distribution.
+- Network performance results.
+- TCP and UDP experiment metrics.
+- Network topology context.
 
-One command, then answer the prompts. It asks which skills you want, where to install them (this project or everywhere), and which agents you use, then copies the folders and writes the pointer that reloads antislop every session.
+Public dashboard data is retrieved through dedicated sanitized API endpoints.
 
-```bash
-npx antislop-ai
+### 7. Version Control
+
+Git and GitHub manage project source code, configuration definitions, and implementation history.
+
+---
+
+## System Architecture
+
+NetConfig Auditor uses a modular architecture consisting of frontend, backend, automation engine, network infrastructure, and data storage.
+
+### High-Level Architecture
+
+```mermaid
+flowchart TB
+    USER["Public Users / Administrators"]
+
+    subgraph PUBLIC["Public Access Layer"]
+        VERCEL["React Dashboard - Vercel"]
+    end
+
+    subgraph EDGE["Cloudflare Layer"]
+        DNS["Cloudflare DNS"]
+        WAF["Cloudflare Security Rules"]
+        TUNNEL["Cloudflare Tunnel"]
+    end
+
+    subgraph BACKEND["Backend Layer - Ubuntu WSL"]
+        API["FastAPI REST API"]
+        AUTH["Bearer Authentication"]
+        SYSTEMD["systemd Services"]
+    end
+
+    subgraph ENGINE["Core Automation Engine"]
+        NORMALIZER["Configuration Normalizer"]
+        HASH["Canonical SHA-256"]
+        DIFF["Configuration Diff"]
+        DRIFT["Drift Detection"]
+        COMPLIANCE["Compliance Engine"]
+        REPORT["Audit Report Generator"]
+        BACKUP["Backup Engine"]
+    end
+
+    subgraph NETWORK["Network Infrastructure"]
+        ANSIBLE["Ansible"]
+        LAB["Containerlab"]
+        FRR["FRRouting Routers"]
+    end
+
+    subgraph STORAGE["Evidence and Storage"]
+        REPORTS["Audit Reports"]
+        BACKUPS["Backup Repository"]
+        EXPERIMENTS["Experiment Evidence"]
+    end
+
+    GITHUB["Git / GitHub"]
+
+    USER --> VERCEL
+    VERCEL --> DNS
+    DNS --> WAF
+    WAF --> TUNNEL
+    TUNNEL --> API
+    SYSTEMD --> API
+    API --> AUTH
+    AUTH --> REPORTS
+    API --> EXPERIMENTS
+
+    ANSIBLE --> FRR
+    LAB --> FRR
+    FRR --> NORMALIZER
+    NORMALIZER --> HASH
+    HASH --> DIFF
+    DIFF --> DRIFT
+    DRIFT --> COMPLIANCE
+    COMPLIANCE --> REPORT
+    REPORT --> REPORTS
+    BACKUP --> BACKUPS
+
+    GITHUB --> VERCEL
 ```
 
-### The skills directory
+The diagram represents the logical architecture. Not every project component is currently connected through the REST API.
 
-antislop is listed on [skills.sh](https://skills.sh/miqdadbadjuber/anti-slop), the open directory for agent skills. This copies the same folders as the installer and nothing else, so antislop reloads by description alone.
+### Configuration Audit Workflow
 
-```bash
-npx skills add miqdadbadjuber/anti-slop
+```mermaid
+flowchart TD
+    A["Desired Configuration"] --> B["Python / Ansible Automation"]
+    B --> C["FRRouting Devices"]
+    C --> D["Collect Running Configuration"]
+    D --> E["Normalize Configuration"]
+    E --> F["Generate SHA-256"]
+    F --> G["Compare Desired and Actual State"]
+    G --> H["Detect Configuration Drift"]
+    H --> I["Evaluate Compliance"]
+    I --> J["Generate Audit Report"]
+    J --> K["Store Audit History"]
+    K --> L["FastAPI"]
+    L --> M["React Dashboard"]
 ```
 
-### Claude Code - Plugin
+### Deployment Architecture
+
+The backend is currently deployed on Ubuntu 24.04 through WSL2.
+
+| Component | Deployment |
+|---|---|
+| Frontend | Vercel deployment pending |
+| Backend | FastAPI on Ubuntu WSL2 |
+| Backend process management | systemd |
+| Public API hostname | `api.alldyputra.my.id` |
+| Public connectivity | Cloudflare Tunnel |
+| API security | Bearer Authentication and Cloudflare WAF |
+| Source control | GitHub |
+
+The dashboard custom domain is planned as `dashboard.alldyputra.my.id`.
+
+---
+
+## Public Dashboard
+
+The Overview page uses dedicated public API endpoints.
+
+### Dashboard Components
+
+| Component | Responsibility |
+|---|---|
+| `MetricCards.tsx` | Audit and compliance metrics |
+| `NetworkTopology.tsx` | Declared network topology context |
+| `ComplianceSummary.tsx` | Historical audit distribution |
+| `RecentAuditResults.tsx` | Recent audit information |
+| `DeviceInventory.tsx` | Declared device inventory |
+| `BackupSummary.tsx` | Backup information |
+| `NetworkPerformance.tsx` | TCP and UDP performance metrics |
+
+### Public Data Sources
+
+The Overview page retrieves:
+
+- `/api/public/summary`
+- `/api/public/experiments/normal-operation`
+
+Public endpoints return sanitized information rather than raw configuration evidence, device credentials, or private audit records.
+
+The current device inventory represents declared manifest information, not verified live connectivity.
+
+---
+
+## Network Topology
+
+The primary laboratory topology consists of three FRRouting routers and two Linux hosts.
+
+```mermaid
+flowchart LR
+    H1["H1 - Linux Host"] --- R1["R1 - FRRouting"]
+    R1 --- R2["R2 - FRRouting"]
+    R2 --- R3["R3 - FRRouting"]
+    R3 --- H2["H2 - Linux Host"]
+```
+
+### Network Devices
+
+| Device | Type | Management IP |
+|---|---|---|
+| H1 | Linux Host | 172.20.20.3 |
+| R1 | FRRouting | 172.20.20.5 |
+| R2 | FRRouting | 172.20.20.6 |
+| R3 | FRRouting | 172.20.20.7 |
+| H2 | Linux Host | 172.20.20.4 |
+
+### Routing Protocol
+
+The routers use OSPF Area 0.
+
+Expected adjacencies:
+
+- R1 to R2.
+- R2 to R3.
+
+### Verified Runtime
+
+The five-node topology was verified using Containerlab 0.83.0 and FRRouting 10.7.1.
+
+Recorded results include:
+
+- Five running nodes.
+- Expected data-plane interface addressing.
+- OSPF R1-R2 adjacency in FULL state.
+- OSPF R2-R3 adjacency in FULL state.
+- OSPF routes installed.
+- Bidirectional H1-to-H2 connectivity.
+- Successful bidirectional traceroute.
+
+---
+
+## Network Performance Experiments
+
+NetConfig Auditor includes a public experiment reporting component.
+
+### Normal Operation Baseline
+
+**Experiment date:** 9 December 2026
+
+Environment:
+
+- Virtualized Containerlab network on WSL2.
+- Five-node topology.
+- OSPF Area 0.
+- iPerf3.
+- Five repetitions per direction.
+- Ten seconds per run.
+
+### TCP Results
+
+| Parameter | H1 to H2 | H2 to H1 |
+|---|---:|---:|
+| Average throughput | 13.392 Gbps | 11.897 Gbps |
+| Minimum throughput | 12.875 Gbps | 11.644 Gbps |
+| Maximum throughput | 13.764 Gbps | 12.071 Gbps |
+| TCP retransmissions | 157 | 0 |
+
+### UDP Results
+
+Target bitrate: 100 Mbps.
+
+| Parameter | H1 to H2 | H2 to H1 |
+|---|---:|---:|
+| Average throughput | 99.921 Mbps | 99.956 Mbps |
+| Average jitter | 0.042 ms | 0.022 ms |
+| Average packet loss | 0.070% | 0.038% |
+| Lost packets | 46 | 25 |
+
+The results represent the virtualized WSL2 laboratory environment. They should not be interpreted as physical NIC or internet capacity measurements.
+
+TCP retransmissions are not equivalent to direct packet-loss measurements.
+
+Raw JSON evidence and the detailed experiment report are maintained under:
 
 ```text
-/plugin marketplace add https://github.com/miqdadbadjuber/anti-slop
-/plugin install antislop@anti-slop
+reports/experiments/normal-operation/20261209/
 ```
 
-### Antigravity - Plugin
+The public experiment API exposes aggregated and sanitized metrics.
 
-```bash
-agy plugin install https://github.com/miqdadbadjuber/anti-slop
-```
+---
 
-### Codex - Plugin
+## Technology Stack
 
-```bash
-codex plugin marketplace add miqdadbadjuber/anti-slop
-codex plugin add antislop@anti-slop
-```
+### Frontend
 
-### Cursor - Plugin
+| Technology | Role |
+|---|---|
+| React | User interface |
+| TypeScript | Application development |
+| Vite | Frontend development and build |
+| Tailwind CSS | Styling |
+| Recharts | Data visualization |
+| Lucide React | Interface icons |
+| React Router | Application navigation |
 
-```bash
-agent plugin marketplace add https://github.com/miqdadbadjuber/anti-slop
-```
+### Backend
 
-Then open **Customize**, find **antislop**, and select **Install**.
+| Technology | Role |
+|---|---|
+| Python | Backend implementation |
+| FastAPI | REST API |
+| Uvicorn | ASGI server |
+| Pydantic | Data validation |
+| HTTPX2 | Test client dependency |
 
-### Kimi Code - Plugin
+### Network Automation
+
+| Technology | Role |
+|---|---|
+| Ubuntu WSL2 | Development and runtime environment |
+| Docker Engine | Container runtime |
+| Containerlab | Network topology |
+| FRRouting | Routing implementation |
+| Ansible | Network automation |
+| iPerf3 | Network performance testing |
+| Git / GitHub | Version control |
+
+---
+
+## Repository Structure
 
 ```text
-/plugins install https://github.com/miqdadbadjuber/anti-slop
+netconfig-auditor/
+|
+|-- ansible/
+|   |-- inventory/
+|   |-- playbooks/
+|
+|-- backend/
+|   |-- app/
+|   |   |-- main.py
+|   |   |-- experiments.py
+|   |-- config/
+|   |-- tests/
+|   |-- requirements.txt
+|
+|-- configs/
+|
+|-- data/
+|   |-- raw/
+|
+|-- frontend/
+|   |-- src/
+|   |   |-- components/
+|   |   |-- layouts/
+|   |   |-- pages/
+|   |   |-- services/
+|   |   |-- types/
+|   |-- package.json
+|
+|-- reports/
+|   |-- experiments/
+|   |-- recovery/
+|
+|-- scripts/
+|   |-- config_audit/
+|   |-- network/
+|
+|-- systemd/
+|   |-- nca-recovery.service
+|   |-- netconfig-auditor-api.service
+|
+|-- tests/
+|   |-- unit/
+|
+|-- topology/
+|
+|-- .gitignore
 ```
 
-### DeepSeek Harness - Plugin
+---
 
-Open **Plugins**, choose **Add plugin**, paste this package name, and select **Install**:
+## Installation and Setup
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/Aldy0125/netconfig-auditor.git
+
+cd netconfig-auditor
+```
+
+### 2. Prepare Backend Environment
+
+Create a Python virtual environment:
+
+```bash
+python3 -m venv .venv
+
+source .venv/bin/activate
+```
+
+Install backend dependencies:
+
+```bash
+python -m pip install -r backend/requirements.txt
+```
+
+### 3. Prepare Frontend Environment
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install dependencies using the lockfile:
+
+```bash
+npm ci
+```
+
+Return to the repository root:
+
+```bash
+cd ..
+```
+
+### 4. Prepare Network Infrastructure
+
+The project uses Docker and Containerlab to manage FRRouting containers.
+
+Topology definitions are maintained under:
 
 ```text
-antislop-ai
+topology/
 ```
 
-That is the desktop route. From a terminal instead, name the profile you use:
+Inspect the existing Docker and Containerlab state before deploying or modifying the network.
+
+Do not destroy existing containers or remove Docker resources without reviewing their current state.
+
+---
+
+## Running the Application
+
+### 1. Start FastAPI Backend
+
+From the repository root:
 
 ```bash
-dsh plugin --profile desktop add antislop-ai
+source .venv/bin/activate
+
+python -m uvicorn backend.app.main:app \
+  --host 127.0.0.1 \
+  --port 8000
 ```
 
-### Cline - Plugin
+Backend address:
+
+```text
+http://127.0.0.1:8000
+```
+
+API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Private API authentication requires a configured `NETCONFIG_API_TOKEN`.
+
+### 2. Start React Frontend
+
+Open another terminal:
 
 ```bash
-cline plugin install https://github.com/miqdadbadjuber/anti-slop.git
+cd frontend
+
+npm run dev
 ```
 
-This door covers the Cline CLI. For the VS Code or JetBrains extension, use the installer.
+Frontend address:
 
-### Muse Code - Plugin
+```text
+http://127.0.0.1:5173/
+```
 
-Muse Code keeps its plugin system behind an opt-in flag, so set it first. On macOS and Linux:
+### 3. Frontend API Configuration
+
+For local development, Vite proxies API requests to FastAPI.
+
+For production builds, configure:
+
+```env
+VITE_API_BASE_URL=https://api.alldyputra.my.id
+VITE_APP_MODE=public
+```
+
+These variables belong in the frontend deployment environment.
+
+Never place backend API tokens or Cloudflare Tunnel tokens in frontend environment variables.
+
+---
+
+## API Documentation
+
+The current backend exposes nine GET endpoints.
+
+### Public Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Health check |
+| GET | `/api/public/summary` | Sanitized dashboard summary |
+| GET | `/api/public/experiments/normal-operation` | Aggregated network performance results |
+
+### Private Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/dashboard/summary` | Historical audit summary |
+| GET | `/api/v1/audits` | Audit history with filtering and pagination |
+| GET | `/api/v1/audits/{device}/{run_id}` | Detailed audit report |
+| GET | `/api/v1/devices` | Device inventory |
+| GET | `/api/v1/devices/{device}` | Device configuration details |
+| GET | `/api/v1/backups` | Backup inventory and integrity metadata |
+
+### Public Dashboard Summary
+
+Example:
+
+```http
+GET /api/public/summary
+```
+
+Response includes:
+
+- Total audits.
+- Compliant, drift, and invalid counts.
+- Average compliance score.
+- Devices with audit history.
+- Latest audit timestamp.
+
+### Public Experiment
+
+Example:
+
+```http
+GET /api/public/experiments/normal-operation
+```
+
+Response includes:
+
+- Experiment metadata.
+- TCP throughput statistics.
+- TCP retransmission totals.
+- UDP throughput statistics.
+- UDP jitter.
+- UDP packet-loss statistics.
+
+### Audit History
+
+Example:
+
+```http
+GET /api/v1/audits?limit=20&offset=0
+```
+
+Supported filters:
+
+- Device.
+- Audit status.
+- Pagination.
+
+### Backup Inventory
+
+Example:
+
+```http
+GET /api/v1/backups?limit=20&offset=0
+```
+
+The response includes backup metadata and integrity status.
+
+The endpoint does not execute live router restoration.
+
+---
+
+## API Authentication and Security
+
+NetConfig Auditor separates public dashboard access from administrative API access.
+
+### Bearer Authentication
+
+Private FastAPI endpoints require:
+
+```http
+Authorization: Bearer YOUR_API_TOKEN
+```
+
+The backend reads its token from the `NETCONFIG_API_TOKEN` environment variable.
+
+Authentication uses constant-time token comparison.
+
+If the authentication configuration is missing, private endpoints fail closed.
+
+### Cloudflare Security Rules
+
+The public API hostname is:
+
+```text
+https://api.alldyputra.my.id
+```
+
+A Cloudflare WAF custom rule blocks requests matching:
+
+```text
+(http.host eq "api.alldyputra.my.id" and
+ starts_with(http.request.uri.path, "/api/v1/"))
+```
+
+The action is `Block`.
+
+This prevents public access to private API routes through the API hostname.
+
+### Secret Management
+
+- API tokens are stored outside the Git repository.
+- Cloudflare Tunnel credentials are stored separately.
+- Local environment files are excluded from Git.
+- Credentials must never be embedded in frontend source code.
+- Raw configuration evidence and sensitive backup files must not be exposed through public endpoints.
+
+The current public deployment uses Cloudflare WAF blocking for private API paths. Cloudflare Access identity authentication is not enabled.
+
+Administrative API access is currently intended for local access from the Ubuntu WSL environment.
+
+---
+
+## Cloudflare Tunnel Deployment
+
+The backend is exposed through Cloudflare Tunnel without directly opening port 8000 to the public internet.
+
+### Public API
+
+```text
+https://api.alldyputra.my.id
+```
+
+### Local Backend Service
+
+```text
+http://127.0.0.1:8000
+```
+
+### systemd Services
+
+FastAPI service:
+
+```text
+netconfig-auditor-api.service
+```
+
+Cloudflare Tunnel service:
+
+```text
+cloudflared-netconfig.service
+```
+
+Check service status:
 
 ```bash
-export MUSE_EXPERIMENTAL_PLUGINS=1
-muse plugins marketplace add anti-slop miqdadbadjuber/anti-slop
-muse plugins install antislop@anti-slop
+systemctl status netconfig-auditor-api.service
+
+sudo systemctl status cloudflared-netconfig.service
 ```
 
-On Windows, set `$env:MUSE_EXPERIMENTAL_PLUGINS = "1"` in PowerShell first, then run the two `muse` lines unchanged.
-
-Skills load without another step. Run `muse plugins approve antislop` to enable the contrast MCP server.
-
-### Qoder - Plugin
-
-Qoder imports a plugin from a local folder, so clone this repository first:
+Check logs:
 
 ```bash
-git clone https://github.com/miqdadbadjuber/anti-slop.git
+sudo journalctl -u netconfig-auditor-api.service -n 50 --no-pager
+
+sudo journalctl -u cloudflared-netconfig.service -n 50 --no-pager
 ```
 
-Then open **Settings > Plugins** in Qoder, click **+ Create Plugin**, and choose the import-from-local-folder option. Qoder reads `.qoder-plugin/plugin.json`, which points at the same `skills/` folder as every other door.
+The tunnel connector forwards requests to the local FastAPI service.
 
-Qoder's own documentation also names the skills directory route, with its agent flag: `npx skills add miqdadbadjuber/anti-slop -a qoder`. Pick one route, not both.
+The backend remains bound to localhost.
 
-### Oh My Pi - Plugin
+### Public API Verification
 
 ```bash
-omp plugin marketplace add miqdadbadjuber/anti-slop
-omp plugin install antislop@anti-slop
+curl -i https://api.alldyputra.my.id/health
+
+curl -i https://api.alldyputra.my.id/api/public/summary
+
+curl -i https://api.alldyputra.my.id/api/public/experiments/normal-operation
 ```
 
-### Pi - Package
+Private API protection verification:
 
 ```bash
-pi install git:github.com/miqdadbadjuber/anti-slop
+curl -i https://api.alldyputra.my.id/api/v1/devices
 ```
 
-### Qwen Code - Skills
+Expected result: HTTP 403 from the Cloudflare security rule.
 
-antislop ships no Qwen extension manifest, so Qwen Code uses the installer or the skills directory. The installer writes `.qwen/skills/` in a project and the shared `~/.agents/skills/` for a global install, and its session pointer goes into `QWEN.md`, which Qwen loads beside `AGENTS.md`.
+### Deployment Limitation
 
-Qwen reads the `allowedTools` frontmatter field and ignores an `allowed-tools` field written for another agent, so the shipped field stays inert there. The markdown skills need no adaptation, and the local Python helpers in `antislop-human` and `antislop-pixel` run as ordinary scripts.
+The backend currently runs on a Windows host through WSL2.
 
-### The single file
+Public API availability therefore depends on:
 
-`antislop.md` on its own is a complete filter you can paste into any chat window, with no packaging and no folders.
+- Windows being operational.
+- WSL2 running.
+- systemd services running.
+- Internet connectivity.
+- Cloudflare Tunnel connectivity.
+
+This deployment is not equivalent to an independently hosted 24/7 production server.
+
+---
+
+## Backup and Restoration
+
+The project implements a filesystem backup repository.
+
+### Backup Types
+
+**Filesystem Backup**
+
+Stores:
+
+- `config/daemons`
+- `config/frr.conf`
+- `config/vtysh.conf`
+
+**Filesystem + Runtime Backup**
+
+Stores filesystem configuration and runtime evidence:
+
+- `config/daemons`
+- `config/frr.conf`
+- `config/vtysh.conf`
+- `runtime/running-config.txt`
+- `runtime/version.txt`
+
+### Backup Integrity
+
+Each automated backup contains:
+
+```text
+backup-id/
+|
+|-- config/
+|-- runtime/
+|-- manifest.json
+|-- SHA256SUMS
+```
+
+Integrity verification checks:
+
+1. Manifest structure.
+2. Backup metadata.
+3. File existence.
+4. File size.
+5. SHA-256 hashes.
+6. Checksum consistency.
+7. Unexpected files.
+8. Symbolic links and unsafe paths.
+
+Sandbox restoration must be distinguished from restoration directly to an active router.
+
+---
+
+## Testing
+
+The project uses Python `unittest` for automated tests.
+
+### Latest Backend Regression Tests
+
+Verified on 10 December 2026:
+
+```text
+Ran 36 tests
+
+OK
+```
+
+The backend test suite includes:
+
+- Audit detail API.
+- Audit history API.
+- API authentication.
+- Backup API.
+- Dashboard summary.
+- Device API.
+- Health endpoint.
+- Public experiment API.
+
+### Audit History Unit Tests
+
+```text
+Ran 9 tests
+
+OK
+```
+
+### Backend Test Commands
 
 ```bash
-curl -o antislop.md https://raw.githubusercontent.com/miqdadbadjuber/anti-slop/main/antislop.md
+source .venv/bin/activate
+
+python -m unittest discover -s backend/tests -v
 ```
 
-## Skills
-
-| Skill | Covers | Pick it for |
-|-------|--------|-------------|
-| antislop | The core filter: rules, tiers, the Delivery Gate, liveliness | Everything on UI, copy, and code comments |
-| antislop-ui | Layout, color, components, decoration, motion, structure, performance | UI and visual work |
-| antislop-copywriting | Headlines, CTAs, tone, fake stats, anti-AI writing, markdown hygiene | Copy and text |
-| antislop-human | Contrast, keyboard, focus, states, interaction affordances | Accessibility |
-| antislop-layoutmobile | Reflow across screen widths, breakpoints, grids, overflow, tap targets | Responsive work |
-| antislop-code | AI-slop comments: which to remove, which to keep | Comment cleanup |
-| antislop-pixel | Reference measurement: screenshot, link, or recording into HTML and CSS, or a measured `design.md` | Pixel clones and design specs |
-
-Install one, several, or the core alone.
-
-## Usage modes
-
-antislop runs one of two ways, and by default the agent asks which on the first UI, web, or copy task in a session.
-
-- **During** guides the work while it is built, and closes with the Delivery Gate report.
-- **After** audits work that already exists: a numbered findings list, you approve what to fix, then a follow-up report.
-
-To skip the question, save a preference once:
+Core history tests:
 
 ```bash
-npx antislop-ai --mode during
+python -m unittest tests.unit.test_history -v
 ```
 
-Use `after` for the other mode. Everything else, from `--mode ask` to where the setting lives, is in [GUIDE.md](GUIDE.md#usage-modes).
-
-## Update
-
-antislop does not update itself. If you installed through the installer, one command replaces what is already there, in this project and under your home directory, and prints the release it replaced:
+### Frontend TypeScript Check
 
 ```bash
-npx antislop-ai --update
+cd frontend
+
+npx tsc -b
 ```
 
-A plugin keeps its own copy under the agent that installed it, so it updates through its own manager, and the Pi package updates through Pi. Every route is listed in [GUIDE.md](GUIDE.md#install-update-and-remove). Skills load when a session starts, so start a new one afterwards.
+### Frontend Production Build
 
-## FAQ
+```bash
+npm run build
+```
 
-**Is antislop a style guide?**
-No, a filter. It rejects technique without purpose and requires liveliness. Direction is yours.
+The latest verified TypeScript check and Vite production build passed.
 
-**Which agents does it work with?**
-Claude Code, Codex, Antigravity, OpenCode, Cursor, Cline, Amp, Gemini CLI, Hermes, GitHub Copilot, Kimi Code, DeepSeek Harness, Muse Code, Kilo Code, Qoder, Pi, Qwen Code, and Oh My Pi. The installer covers seventeen of them and detects which ones you have, and the plugin doors install from this same repository. [GUIDE.md](GUIDE.md) lists the folder each agent reads.
+The production build currently reports a bundle-size warning for a JavaScript chunk larger than 500 kB. Build optimization and code splitting remain potential improvements.
 
-**What is a skill?**
-A folder that goes deeper into one concern, holding a `SKILL.md` with its rules. Skills reference the core rules by number and never duplicate them, so adding one does not change the core.
+Test results should be rerun after subsequent source changes.
 
-## Roadmap
+---
 
-**v4.1.1** closes two UI slop gaps in the core and `antislop-ui`:
+## Current Development Status
 
-- **Nested Boxes.** Flags repeated card-inside-card-inside-card container stacking and tinted icon wrappers where whitespace and typography should carry the hierarchy (R-12, R-14, R-31).
-- **Placebo Controls.** Extends R-26 and `antislop-ui` to catch controls that fake behavior, such as export buttons that only show a toast or search inputs that do not filter the rendered data (R-26, C-2).
+**Last updated: 10 December 2026**
 
-Every earlier release, and what comes next, is in [ROADMAP.md](ROADMAP.md).
+| Component | Status |
+|---|---|
+| Core Automation Engine | Implemented |
+| Configuration Normalization | Implemented |
+| Canonical SHA-256 | Implemented |
+| Configuration Diff | Implemented |
+| Drift Detection | Implemented |
+| Compliance Engine | Implemented |
+| Audit History | Implemented |
+| Backup Engine | Implemented |
+| Backup Integrity Verification | Implemented and tested |
+| Sandbox Restoration | Implemented |
+| FastAPI Backend | Implemented |
+| Bearer Authentication | Implemented and tested |
+| Public Experiment API | Implemented and tested |
+| React Overview Dashboard | Implemented |
+| Network Performance Dashboard | Implemented |
+| Public API Integration | Verified |
+| Cloudflare DNS | Configured |
+| Cloudflare Tunnel | Connected |
+| API HTTPS Domain | Live |
+| Cloudflare WAF Private API Rule | Active and verified |
+| FastAPI systemd Service | Active |
+| Cloudflared systemd Service | Active |
+| GitHub Integration | Connected |
+| Vercel Frontend Deployment | Pending |
+| Dashboard Custom Domain | Pending |
+| Live Device Connectivity | Not yet implemented |
+| Automated Testing Execution API | Not yet implemented |
+| Git Integration API | Not yet implemented |
+| Full Six-Workspace Integration | In progress |
 
-## Star History
+### Latest Recorded Audit Snapshot
 
-[![Star History Chart](https://api.star-history.com/svg?repos=miqdadbadjuber/anti-slop&type=Date)](https://star-history.com/#miqdadbadjuber/anti-slop&Date)
+| Metric | Value |
+|---|---:|
+| Total Audits | 13 |
+| Compliant | 10 |
+| Drift | 3 |
+| Invalid | 0 |
+| Average Compliance Score | 93.41% |
+| Devices with Audit History | 1 |
 
-## Contributors
+These values represent the recorded audit history, not live network status.
 
-Thanks to everyone who helps make antislop better. The full list is on the [contributors graph](https://github.com/miqdadbadjuber/anti-slop/graphs/contributors).
+---
 
-Found a new slop pattern, a rule that missed something, or a bug in the installer? Open an [issue](https://github.com/miqdadbadjuber/anti-slop/issues). What a pull request has to carry is in [CONTRIBUTING.md](CONTRIBUTING.md), and behavior in issues and pull requests is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+## Development Roadmap
 
-<hr>
+### Phase 1: Dashboard and API Foundation
 
-<p align="center"><em>“antislop is a filter, not magic.<br>
-It clears the slop from your UI, text, and code.<br>
-A beautiful UI is <code>DESIGN.md</code>'s job, and yours.”</em></p>
+- [x] Modular dashboard components.
+- [x] Compliance summary.
+- [x] Recent audit results.
+- [x] Device inventory.
+- [x] Backup summary.
+- [x] Network performance dashboard.
+- [x] Public API integration.
+- [x] Responsive navigation.
+- [x] Frontend production build.
 
-<hr>
+### Phase 2: Backend Security and Public API
 
-## Disclaimer
+- [x] Public dashboard summary endpoint.
+- [x] Public experiment endpoint.
+- [x] Bearer authentication.
+- [x] Authentication regression tests.
+- [x] Cloudflare Tunnel integration.
+- [x] HTTPS API hostname.
+- [x] Cloudflare WAF private API blocking.
+- [x] FastAPI systemd service.
 
-Get antislop from [miqdadbadjuber/anti-slop](https://github.com/miqdadbadjuber/anti-slop), [antislop.ai.id](https://antislop.ai.id), or the [antislop-ai npm package](https://www.npmjs.com/package/antislop-ai). The npm name `antislop` belongs to a different package, so `npx antislop` does not install this project.
+### Phase 3: Production Frontend Deployment
 
-There is no antislop coin, token, or fundraising. Any crypto coin, token, NFT, or fundraising that uses the antislop name was not created by this project and is a scam. antislop accepts donations only through the Sponsor button on this repository and [Saweria](https://saweria.co/antislop); anyone collecting money in its name anywhere else is not authorized.
+- [ ] Connect GitHub repository to Vercel.
+- [ ] Configure production environment variables.
+- [ ] Deploy React frontend.
+- [ ] Configure `dashboard.alldyputra.my.id`.
+- [ ] Verify frontend-to-backend communication.
+- [ ] Complete production security testing.
 
-## License
+### Phase 4: Backend Expansion
 
-MIT: [LICENSE](LICENSE)
+- [ ] Backup restoration execution API.
+- [ ] Live device connectivity API.
+- [ ] Network topology runtime API.
+- [ ] Automation execution API.
+- [ ] Approval workflow API.
+- [ ] Testing execution API.
+- [ ] Git repository information API.
+
+### Phase 5: Automated Network Experiments
+
+- [x] Normal operation TCP baseline.
+- [x] Normal operation UDP baseline.
+- [x] Preserve raw experiment evidence.
+- [ ] High traffic load testing.
+- [ ] Configuration drift testing.
+- [ ] Network failure testing.
+- [ ] Backup and restoration testing.
+- [ ] Recovery time measurement.
+- [ ] Packet capture and Wireshark analysis.
+
+### Phase 6: Full Project Integration
+
+- [ ] Complete six workspace integration.
+- [ ] Complete frontend and backend workflows.
+- [ ] Verify multi-node automation.
+- [ ] Complete backup and restoration verification.
+- [ ] Verify automatic recovery after an actual WSL restart.
+- [ ] Complete regression testing.
+- [ ] Finalize technical documentation.
+- [ ] Prepare academic demonstration.
+
+---
+
+## Project Scope
+
+NetConfig Auditor is developed specifically for:
+
+**Project 4: Network Automation and Infrastructure as Code**
+
+Its six primary development areas are:
+
+1. Automated Configuration.
+2. Infrastructure as Code.
+3. Configuration Validation.
+4. Backup and Restoration.
+5. Automated Testing.
+6. Version Control.
+
+All future development should remain aligned with these areas.
+
+---
+
+<p align="center">
+  <strong>NETCONFIG AUDITOR</strong><br/>
+  Network Automation & Infrastructure as Code
+  <br/><br/>
+  Build. Automate. Validate. Restore. Test. Track.
+</p>
