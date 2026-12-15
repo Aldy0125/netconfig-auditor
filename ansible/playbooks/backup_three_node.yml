@@ -1,0 +1,44 @@
+---
+- name: Back up the three live FRR routers or verify an existing backup set
+  hosts: all
+  connection: local
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  vars:
+    nca_mode: backup
+    project_root: "{{ playbook_dir }}/../.."
+
+  tasks:
+    - name: Require all three local routers and a valid operation
+      ansible.builtin.assert:
+        that:
+          - groups.get('nca_three_node', []) | sort == ['R1', 'R2', 'R3']
+          - ansible_play_hosts_all | sort == ['R1', 'R2', 'R3']
+          - ansible_connection == 'local'
+          - nca_mode in ['backup', 'verify']
+          - nca_lab | default('live') == 'live'
+          - (nca_mode == 'verify') == (nca_backup_id is defined)
+
+    - name: Select the requested set or create one shared UTC backup ID
+      ansible.builtin.set_fact:
+        backup_id: "{{ nca_backup_id if nca_mode == 'verify' else now(utc=true, fmt='%Y%m%dT%H%M%S%fZ') }}"
+      run_once: true
+
+    - name: Verify five files and rehearse the three-file filesystem restore
+      ansible.builtin.command:
+        chdir: "{{ project_root }}"
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -m
+          - scripts.network.three_node_backup
+          - "{{ 'verify' if nca_mode == 'verify' else ('preview' if ansible_check_mode else 'capture') }}"
+          - "{{ inventory_hostname }}"
+          - "{{ backup_id }}"
+      register: evidence
+      check_mode: false
+      changed_when: nca_mode == 'backup' and evidence.rc == 0
+
+    - name: Show only the backup ID, integrity digest and counts
+      ansible.builtin.debug:
+        msg: "{{ evidence.stdout | from_json }}"

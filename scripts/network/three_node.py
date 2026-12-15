@@ -18,6 +18,7 @@ DEVICES = ("R1", "R2", "R3")
 PREFIXES = {"live": "clab-nca-three-node-", "sandbox": "nca-s3-check-"}
 IMAGE = "quay.io/frrouting/frr:containerlab-10.7.1"
 LAN = {"R1": "eth1", "R2": None, "R3": "eth2"}
+RUN_ID = re.compile(r"[0-9]{8}T[0-9]{12}Z")
 
 
 def docker(*args, stdin=None):
@@ -69,25 +70,43 @@ def validate_target(device, candidate):
     return normalize_frr_config(candidate)
 
 
-def inspect_node(lab, device, run_id, phase, candidate, expected_id=None):
-    if not re.fullmatch(r"[0-9]{8}T[0-9]{12}Z", run_id):
-        raise ValueError("Invalid UTC run ID")
-    target = validate_target(device, candidate)
-    container = identify(lab, device)
-    if phase == "after" and container != expected_id:
-        raise ValueError("Container changed during configuration")
-
+def read_runtime(container, device, candidate=None):
+    """Capture evidence from the pinned FRR container, without changing it."""
     def show(command):
         return docker("exec", container, "vtysh", "-c", "show " + command)
 
     if not {"zebra", "ospfd"} <= set(show("daemons").split()):
         raise ValueError("FRR requires zebra and ospfd")
-    docker("exec", "-i", container, "vtysh", "-C", "-f", "/dev/stdin", stdin=candidate)
+    if candidate is not None:
+        docker("exec", "-i", container, "vtysh", "-C", "-f", "/dev/stdin", stdin=candidate)
     version = show("version")
     running = show("running-config")
     if (not version.startswith("FRRouting ") or not running.rstrip().endswith("\nend")
+            or "Current configuration:" not in running.splitlines()
             or f"hostname {device}" not in running.splitlines()):
         raise ValueError("Incomplete or mismatched FRR evidence")
+    return version, running
+
+
+def restorable(target, actual):
+    """Allow missing lines and changed descriptions in their original contexts."""
+    def key(entry):
+        if entry.path and entry.command.startswith("description "):
+            return (entry.path, "description")
+        return entry
+
+    remaining = (key(entry) for entry in target.entries)
+    return all(key(entry) in remaining for entry in actual.entries)
+
+
+def inspect_node(lab, device, run_id, phase, candidate, expected_id=None):
+    if not RUN_ID.fullmatch(run_id):
+        raise ValueError("Invalid UTC run ID")
+    target = validate_target(device, candidate)
+    container = identify(lab, device)
+    if phase == "after" and container != expected_id:
+        raise ValueError("Container changed during configuration")
+    version, running = read_runtime(container, device, candidate)
     actual = normalize_frr_config(running, evidence=True)
     result = evaluate_compliance(target, actual)
     # vtysh -f merges configuration. Never assume it will delete extra lines.
@@ -116,6 +135,7 @@ def inspect_node(lab, device, run_id, phase, candidate, expected_id=None):
     return {
         "device": device, "container": container, "compliant": result.is_compliant,
         "can_merge": can_merge, "score": result.score,
+        "can_restore": lab == "sandbox" and restorable(target, actual),
         "matches": result.exact_matches, "entries": result.desired_entries,
         "changes": result.total_changes,
     }

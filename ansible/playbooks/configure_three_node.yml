@@ -24,8 +24,10 @@
           - groups.get('nca_three_node', []) | sort == ['R1', 'R2', 'R3']
           - ansible_play_hosts_all | sort == ['R1', 'R2', 'R3']
           - ansible_connection == 'local'
-          - nca_mode in ['audit', 'apply']
+          - nca_mode in ['audit', 'apply', 'restore']
           - nca_lab in ['live', 'sandbox']
+          - (nca_mode == 'restore') == (nca_backup_id is defined)
+          - nca_mode != 'restore' or nca_lab == 'sandbox'
 
     - name: Share one UTC run ID across all three devices
       ansible.builtin.set_fact:
@@ -35,6 +37,30 @@
     - name: Read the desired configuration once for validation and application
       ansible.builtin.set_fact:
         candidate: "{{ lookup('ansible.builtin.file', project_root + '/configs/desired/three-node/' + inventory_hostname + '/frr.conf', rstrip=false) }}"
+      when: nca_mode != 'restore'
+
+    - name: Verify each backup and prepare its saved running state
+      ansible.builtin.command:
+        chdir: "{{ project_root }}"
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -m
+          - scripts.network.three_node_backup
+          - prepare
+          - "{{ inventory_hostname }}"
+          - "{{ nca_backup_id }}"
+      register: recovery
+      check_mode: false
+      changed_when: false
+      no_log: true
+      when: nca_mode == 'restore'
+
+    - name: Use only the verified backup as the recovery source
+      ansible.builtin.set_fact:
+        candidate: "{{ (recovery.stdout | from_json).candidate }}"
+        backup_digest: "{{ (recovery.stdout | from_json).manifest_sha256 }}"
+      no_log: true
+      when: nca_mode == 'restore'
 
     - name: Check identity, FRR processes, syntax and current configuration
       ansible.builtin.command:
@@ -43,7 +69,7 @@
         stdin: "{{ candidate }}"
         stdin_add_newline: false
       vars:
-        phase: "{{ 'preview' if ansible_check_mode else ('before' if nca_mode == 'apply' else 'audit') }}"
+        phase: "{{ 'preview' if ansible_check_mode else ('audit' if nca_mode == 'audit' else 'before') }}"
       register: inspection
       changed_when: false
       check_mode: false
@@ -62,8 +88,14 @@
         fail_msg: "Review drift before applying. Only missing commands can be added."
       when: nca_mode == 'apply'
 
+    - name: Reject recovery outside the sandbox or beyond supported drift
+      ansible.builtin.assert:
+        that: nca_lab == 'sandbox' and plan.can_restore
+        fail_msg: "Restore supports missing commands and changed interface descriptions only."
+      when: nca_mode == 'restore'
+
   tasks:
-    - name: Apply the validated candidate only on routers missing commands
+    - name: Apply the validated candidate only on routers with eligible drift
       ansible.builtin.command:
         # FRR forks per daemon. Each child must be able to reopen the file.
         expand_argument_vars: false
@@ -86,7 +118,7 @@
       failed_when: false
       changed_when: deployment.rc == 0
       when:
-        - nca_mode == 'apply'
+        - nca_mode in ['apply', 'restore']
         - not ansible_check_mode
         - not plan.compliant
       timeout: 30
@@ -99,7 +131,7 @@
         stdin_add_newline: false
       register: verification
       changed_when: false
-      when: nca_mode == 'apply' and not ansible_check_mode
+      when: nca_mode in ['apply', 'restore'] and not ansible_check_mode
 
     - name: Record measured results
       ansible.builtin.set_fact:
@@ -111,10 +143,10 @@
         dest: "{{ project_root }}/data/raw/three-node/{{ nca_lab }}/{{ run_id }}/summary.csv"
         mode: "0600"
         content: |
-          run_id,lab,mode,device,before_percent,after_percent,attempted,vtysh_rc,vtysh_elapsed,matched,entries,compliant
+          run_id,lab,mode,device,before_percent,after_percent,attempted,vtysh_rc,vtysh_elapsed,matched,entries,compliant,backup_id,manifest_sha256
           {% for device in ansible_play_hosts_all | sort %}
           {% set h = hostvars[device] %}
-          {{ run_id }},{{ nca_lab }},{{ nca_mode }},{{ device }},{{ h.plan.score }},{{ h.result.score }},{{ h.attempted }},{{ h.deployment.rc | default('') }},{{ h.deployment.delta | default('') }},{{ h.result.matches }},{{ h.result.entries }},{{ h.result.compliant }}
+          {{ run_id }},{{ nca_lab }},{{ nca_mode }},{{ device }},{{ h.plan.score }},{{ h.result.score }},{{ h.attempted }},{{ h.deployment.rc | default('') }},{{ h.deployment.delta | default('') }},{{ h.result.matches }},{{ h.result.entries }},{{ h.result.compliant }},{{ nca_backup_id | default('') }},{{ h.backup_digest | default('') }}
           {% endfor %}
       run_once: true
       changed_when: false
@@ -124,7 +156,7 @@
       ansible.builtin.assert:
         that:
           - not attempted or deployment.rc == 0
-          - result.compliant or (ansible_check_mode and nca_mode == 'apply' and plan.can_merge)
+          - result.compliant or (ansible_check_mode and nca_mode in ['apply', 'restore'])
         success_msg: "{{ inventory_hostname }} {{ 'would apply' if not result.compliant else 'compliant' }} ({{ result.matches }}/{{ result.entries }})"
         fail_msg: "Configuration failed or drift remains on {{ inventory_hostname }}. Review run {{ run_id }}."
-      changed_when: ansible_check_mode and nca_mode == 'apply' and not plan.compliant
+      changed_when: ansible_check_mode and nca_mode in ['apply', 'restore'] and not plan.compliant
