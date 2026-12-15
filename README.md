@@ -824,6 +824,12 @@ This deployment is not equivalent to an independently hosted 24/7 production ser
 
 The project implements a filesystem backup repository.
 
+The [Ansible recovery guide](ansible/README.md#back-up-r1-r2-and-r3)
+covers collecting one verified backup set from the live routers and replaying
+the saved runtime on isolated FRR containers. See the
+[five-trial recovery report](reports/experiments/three-node-restore/20261215/report.md)
+for measurements and test limits.
+
 ### Backup Types
 
 **Filesystem Backup**

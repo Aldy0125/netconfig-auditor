@@ -89,3 +89,66 @@ Docker command and temporary file handling. Parallel durations cannot be
 added to obtain the playbook wall time. The integration script also prints
 elapsed wall time for each run. A failed preflight can leave partial
 evidence without a summary.
+
+## Back up R1, R2 and R3
+
+Run these Bash commands in a Linux checkout with private storage and POSIX
+file permissions. For WSL use its Linux filesystem. Run one workflow at a
+time, with no concurrent router changes. The capture reads the existing
+`nca-three-node` containers and never writes to them.
+
+```bash
+backup=(ansible-playbook -i ansible/inventory/three-node.yml ansible/playbooks/backup_three_node.yml)
+"${backup[@]}" --check
+"${backup[@]}"
+```
+
+The preview discards its temporary copies. The second command retains a
+set under `backups/automated/<device>/<backup_id>/`. Each router gets the
+same UTC ID. Collection happens independently, so a failed capture can
+leave an incomplete set. Use only a set that verifies on all three routers.
+Keep the files private. Git ignores this directory. The existing backup API
+uses it when the API is running from the same checkout.
+
+Each backup stores the original `daemons`, `frr.conf` and `vtysh.conf` plus
+`show version` and `show running-config`. Capture and verification check all
+five files against the manifest and SHA-256 checksums. They also restore
+the three startup files into a temporary private directory, check their
+bytes and permissions and remove those temporary copies. Checksums detect
+changes but do not authenticate the source. Use a trusted backup.
+
+To verify an existing set offline, supply the ID printed by the capture.
+
+```bash
+read -r -p 'Backup ID > ' id
+"${backup[@]}" -e nca_mode=verify -e "nca_backup_id=$id"
+```
+
+## Rehearse recovery from the backup
+
+Run the following command from the repository root. The second argument
+selects the number of recovery trials. The same Docker image and capabilities
+as the isolated deployment test are required. Both tests use the same
+container names, so run them separately.
+
+```bash
+bash tests/integration/restore_three_node.sh "$id" 5
+```
+
+The script starts three disconnected routers, restores the saved running
+state and introduces one configuration error per device in each trial.
+It compares FRR output directly to the saved runtime after recovery.
+The final repeat must have zero changes. It removes only its test
+containers on exit. Evidence stays under `data/raw/three-node/sandbox/`.
+Each summary records the source backup ID and per-device manifest digest.
+
+The script invokes `configure_three_node.yml` with `nca_mode=restore`,
+`nca_lab=sandbox` and an explicit `nca_backup_id`. It validates the saved
+runtime against the supported three-node layout before feeding FRR any
+commands. The restore uses the saved running configuration even if the
+startup files or the current Git targets differ. It can restore missing
+commands and correct changed interface descriptions. Conflicting addresses,
+additional commands, unsupported layouts or a missing backup stop the
+batch before deployment. Use the offline verification command above to
+diagnose integrity failures. Recovery never writes startup files into a
+router. Direct restore to the live lab is disabled.
