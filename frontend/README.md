@@ -152,6 +152,36 @@ Vite runs at:
 http://127.0.0.1:5173/
 ```
 
+## Verify the public dashboard
+
+Run these read-only checks in a Bash terminal. Set `api` to the API origin
+used by the frontend you are testing. For local FastAPI, use
+`http://127.0.0.1:8000`.
+
+```bash
+api=https://api.alldyputra.my.id
+curl -fsS --max-time 10 "$api/health"
+curl -fsS --max-time 10 "$api/api/public/summary"
+curl -fsS --max-time 10 "$api/api/public/experiments/normal-operation"
+```
+
+1. Confirm that the health response reports `ok`. Check both data endpoints
+   even if the health check passes. Each dashboard panel loads independently.
+2. Compare the audit panel with the summary. The compliant, drift and
+   invalid counts should add up to `total_audits`. The current API counts
+   report files, including different versions of the same run.
+3. Read `average_compliance_score_percent` as the mean configuration
+   matching score across reports. The percentage of compliant reports is
+   a separate calculation: `100 * status_counts.compliant / total_audits`
+   when the total is positive. For example, 10 compliant reports out of 13
+   give a share of 76.92% even if the mean score is 93.41%.
+4. Compare the experiment date, repetitions per direction and mean TCP
+   throughput in Mbps with the performance panel. Forward runs go from
+   H1 to H2 and reverse runs go from H2 to H1.
+
+The diagram shows the declared topology. Check the running lab separately
+before claiming that router interfaces or OSPF adjacencies are up.
+
 ## Quality Checks
 
 Run ESLint:
