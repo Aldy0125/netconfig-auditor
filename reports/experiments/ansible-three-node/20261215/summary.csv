@@ -1,0 +1,10 @@
+run_id,lab,mode,device,before_percent,after_percent,attempted,vtysh_rc,vtysh_elapsed,matched,entries,compliant
+20261215T143122112497Z,sandbox,apply,R1,19.05,100.0,True,0,0:00:00.253660,21,21,True
+20261215T143122112497Z,sandbox,apply,R2,19.05,100.0,True,0,0:00:00.296712,21,21,True
+20261215T143122112497Z,sandbox,apply,R3,19.05,100.0,True,0,0:00:00.254077,21,21,True
+20261215T143127031998Z,sandbox,apply,R1,100.0,100.0,False,,,21,21,True
+20261215T143127031998Z,sandbox,apply,R2,100.0,100.0,False,,,21,21,True
+20261215T143127031998Z,sandbox,apply,R3,100.0,100.0,False,,,21,21,True
+20261215T143133468799Z,live,audit,R1,100.0,100.0,False,,,21,21,True
+20261215T143133468799Z,live,audit,R2,100.0,100.0,False,,,21,21,True
+20261215T143133468799Z,live,audit,R3,100.0,100.0,False,,,21,21,True
