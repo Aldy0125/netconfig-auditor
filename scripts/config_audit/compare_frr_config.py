@@ -6,38 +6,16 @@ import hashlib
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    # Keep direct execution from outside the project root working.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from scripts.config_audit.normalizer import normalize_frr_config
+
 
 def normalize_config(content: str, evidence: bool = False) -> list[str]:
-    lines = content.splitlines()
-
-    if evidence:
-        marker = "Current configuration:"
-        try:
-            marker_index = lines.index(marker)
-        except ValueError:
-            raise ValueError(
-                "Evidence does not contain Current configuration marker"
-            )
-
-        lines = lines[marker_index + 1:]
-
-    normalized = []
-
-    for raw_line in lines:
-        line = raw_line.strip()
-
-        if not line:
-            continue
-
-        if line in {"!", "end"}:
-            continue
-
-        if line.startswith("frr version "):
-            continue
-
-        normalized.append(line)
-
-    return normalized
+    """Use the same path-aware comparison keys as the audit CLI."""
+    return list(normalize_frr_config(content, evidence=evidence).canonical_lines)
 
 
 def sha256_file(path: Path) -> str:

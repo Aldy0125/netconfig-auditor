@@ -1,5 +1,8 @@
 """FRRouting configuration normalization and hierarchical parsing."""
 
+from collections import Counter
+import re
+
 from scripts.config_audit.models import ConfigEntry, NormalizedConfig
 
 
@@ -60,6 +63,74 @@ def _is_block_header(command: str) -> bool:
     )
 
 
+def _normalize_ospf_passive(entries: list[ConfigEntry]) -> tuple[ConfigEntry, ...]:
+    """Place a single unqualified passive flag at the end of its interface.
+
+    FRR 10.7 emits the interface form for the lab's router-level commands.
+    Leave ambiguous scopes, defaults, overrides and duplicates untouched.
+    """
+    blocks = Counter(e.command for e in entries if not e.path and e.kind == "block")
+    if blocks["router ospf"] != 1 or any(
+        name.startswith("router ospf ") for name in blocks
+    ):
+        return tuple(entries)
+
+    flags: dict[str, list[int]] = {}
+    ends: dict[str, int] = {}
+    for index, entry in enumerate(entries):
+        if not entry.path:
+            if entry.kind == "block" and entry.command.startswith("interface "):
+                ends[entry.command] = index
+            continue
+
+        block = entry.path[0]
+        if block.startswith("interface "):
+            ends[block] = index
+        if len(entry.path) != 1:
+            continue
+
+        command = entry.command
+        if block == "router ospf":
+            if not re.match(r"^(?:no )?passive-interface\b", command):
+                continue
+            match = re.fullmatch(r"passive-interface (\S+)", command)
+            if not match or match[1] == "default":
+                return tuple(entries)
+            block = f"interface {match[1]}"
+        elif block.startswith("interface ") and re.match(
+            r"^(?:no )?ip ospf passive\b", command
+        ):
+            if command != "ip ospf passive":
+                return tuple(entries)
+        else:
+            continue
+        flags.setdefault(block, []).append(index)
+
+    # Move only the passive statement. Preserve all other command ordering
+    # and keep the original line number for diagnostics.
+    moved = set()
+    insert_after = {}
+    for block, indices in flags.items():
+        if len(indices) != 1 or blocks[block] != 1 or not re.fullmatch(
+            r"interface \S+", block
+        ):
+            continue
+        index = indices[0]
+        moved.add(index)
+        insert_after[ends[block]] = ConfigEntry(
+            path=(block,), command="ip ospf passive",
+            line_number=entries[index].line_number,
+        )
+
+    result = []
+    for index, entry in enumerate(entries):
+        if index not in moved:
+            result.append(entry)
+        if index in insert_after:
+            result.append(insert_after[index])
+    return tuple(result)
+
+
 def normalize_frr_config(
     content: str,
     *,
@@ -69,7 +140,8 @@ def normalize_frr_config(
     """
     Parse FRR configuration into ordered hierarchical entries.
 
-    Preserves command order and context.
+    Preserves command order and context except for unambiguous OSPF
+    passive-interface aliases in a single default routing instance.
     Ignores formatting delimiters and dynamic FRR version metadata.
     """
 
@@ -146,6 +218,6 @@ def normalize_frr_config(
         )
 
     return NormalizedConfig(
-        entries=tuple(entries),
+        entries=_normalize_ospf_passive(entries),
         source=source,
     )
