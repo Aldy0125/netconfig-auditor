@@ -73,7 +73,8 @@ The platform focuses on network automation and Infrastructure as Code rather tha
 
 ### 1. Automated Configuration
 
-- Automated device access through SSH.
+- SSH access for the smoke lab and local Docker access for the three-router lab.
+- [Audit and configure R1, R2 and R3 with Ansible](ansible/README.md).
 - FRRouting configuration verification.
 - Running configuration collection.
 - Evidence collection.
@@ -526,6 +527,16 @@ topology/
 Inspect the existing Docker and Containerlab state before deploying or modifying the network.
 
 Do not destroy existing containers or remove Docker resources without reviewing their current state.
+
+For an existing `nca-three-node` lab, run the read-only configuration audit
+from the repository root on the Docker host.
+
+```bash
+ansible-playbook -i ansible/inventory/three-node.yml ansible/playbooks/configure_three_node.yml
+```
+
+See [the Ansible guide](ansible/README.md) for the isolated integration test,
+explicit runtime application, evidence paths and limitations.
 
 ---
 

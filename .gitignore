@@ -38,6 +38,7 @@ id_ed25519
 # Raw experiment evidence
 /data/raw/**
 !/data/raw/**/.gitkeep
+/reports/three-node/
 
 # Logs
 /logs/**

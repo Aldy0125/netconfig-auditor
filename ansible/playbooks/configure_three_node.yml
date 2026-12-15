@@ -1,0 +1,130 @@
+---
+- name: Audit or configure the three local FRRouting routers
+  hosts: all
+  connection: local
+  gather_facts: false
+  strategy: linear
+  any_errors_fatal: true
+  vars:
+    nca_lab: live
+    nca_mode: audit
+    project_root: "{{ playbook_dir }}/../.."
+    inspect_args:
+      - "{{ ansible_playbook_python }}"
+      - -m
+      - scripts.network.three_node
+      - "{{ nca_lab }}"
+      - "{{ inventory_hostname }}"
+      - "{{ run_id }}"
+
+  pre_tasks:
+    - name: Require the complete local inventory and an explicit valid mode
+      ansible.builtin.assert:
+        that:
+          - groups.get('nca_three_node', []) | sort == ['R1', 'R2', 'R3']
+          - ansible_play_hosts_all | sort == ['R1', 'R2', 'R3']
+          - ansible_connection == 'local'
+          - nca_mode in ['audit', 'apply']
+          - nca_lab in ['live', 'sandbox']
+
+    - name: Share one UTC run ID across all three devices
+      ansible.builtin.set_fact:
+        run_id: "{{ now(utc=true, fmt='%Y%m%dT%H%M%S%fZ') }}"
+      run_once: true
+
+    - name: Read the desired configuration once for validation and application
+      ansible.builtin.set_fact:
+        candidate: "{{ lookup('ansible.builtin.file', project_root + '/configs/desired/three-node/' + inventory_hostname + '/frr.conf', rstrip=false) }}"
+
+    - name: Check identity, FRR processes, syntax and current configuration
+      ansible.builtin.command:
+        chdir: "{{ project_root }}"
+        argv: "{{ inspect_args + [phase] }}"
+        stdin: "{{ candidate }}"
+        stdin_add_newline: false
+      vars:
+        phase: "{{ 'preview' if ansible_check_mode else ('before' if nca_mode == 'apply' else 'audit') }}"
+      register: inspection
+      changed_when: false
+      check_mode: false
+
+    - name: Record the plan for each device
+      ansible.builtin.set_fact:
+        plan: "{{ inspection.stdout | from_json }}"
+
+    - name: Summarize drift without printing raw configuration
+      ansible.builtin.debug:
+        msg: "{{ run_id }} {{ nca_lab }} {{ inventory_hostname }} matched {{ plan.matches }}/{{ plan.entries }} ({{ plan.score }}%)"
+
+    - name: Stop the entire batch on extra or conflicting running commands
+      ansible.builtin.assert:
+        that: plan.compliant or plan.can_merge
+        fail_msg: "Review drift before applying. Only missing commands can be added."
+      when: nca_mode == 'apply'
+
+  tasks:
+    - name: Apply the validated candidate only on routers missing commands
+      ansible.builtin.command:
+        # FRR forks per daemon. Each child must be able to reopen the file.
+        expand_argument_vars: false
+        argv:
+          - docker
+          - exec
+          - -i
+          - "{{ plan.container }}"
+          - sh
+          - -ec
+          - |
+            file=$(mktemp /tmp/nca.XXXXXX)
+            trap 'rm -f "$file"' EXIT
+            cat > "$file"
+            vtysh -f "$file"
+        stdin: "{{ candidate }}"
+        stdin_add_newline: false
+      register: deployment
+      # Always collect post-change evidence, even on a nonzero vtysh result.
+      failed_when: false
+      changed_when: deployment.rc == 0
+      when:
+        - nca_mode == 'apply'
+        - not ansible_check_mode
+        - not plan.compliant
+      timeout: 30
+
+    - name: Read back the running configuration on the same containers
+      ansible.builtin.command:
+        chdir: "{{ project_root }}"
+        argv: "{{ inspect_args + ['after', plan.container] }}"
+        stdin: "{{ candidate }}"
+        stdin_add_newline: false
+      register: verification
+      changed_when: false
+      when: nca_mode == 'apply' and not ansible_check_mode
+
+    - name: Record measured results
+      ansible.builtin.set_fact:
+        result: "{{ (verification.stdout | from_json) if verification is not skipped else plan }}"
+        attempted: "{{ deployment is not skipped }}"
+
+    - name: Write a private CSV with per-device vtysh time and read-back scores
+      ansible.builtin.copy:
+        dest: "{{ project_root }}/data/raw/three-node/{{ nca_lab }}/{{ run_id }}/summary.csv"
+        mode: "0600"
+        content: |
+          run_id,lab,mode,device,before_percent,after_percent,attempted,vtysh_rc,vtysh_elapsed,matched,entries,compliant
+          {% for device in ansible_play_hosts_all | sort %}
+          {% set h = hostvars[device] %}
+          {{ run_id }},{{ nca_lab }},{{ nca_mode }},{{ device }},{{ h.plan.score }},{{ h.result.score }},{{ h.attempted }},{{ h.deployment.rc | default('') }},{{ h.deployment.delta | default('') }},{{ h.result.matches }},{{ h.result.entries }},{{ h.result.compliant }}
+          {% endfor %}
+      run_once: true
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Require successful execution and full compliance
+      ansible.builtin.assert:
+        that:
+          - not attempted or deployment.rc == 0
+          - result.compliant or (ansible_check_mode and nca_mode == 'apply' and plan.can_merge)
+        success_msg: "{{ inventory_hostname }} {{ 'would apply' if not result.compliant else 'compliant' }} ({{ result.matches }}/{{ result.entries }})"
+        fail_msg: "Configuration failed or drift remains on {{ inventory_hostname }}. Review run {{ run_id }}."
+      changed_when: ansible_check_mode and nca_mode == 'apply' and not plan.compliant
