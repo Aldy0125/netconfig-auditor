@@ -330,6 +330,16 @@ Recorded results include:
 
 NetConfig Auditor includes a public experiment reporting component.
 
+### Controlled three-scenario experiment
+
+The [15 December report](reports/experiments/three-scenarios/20261215/report.md)
+compares normal traffic, high load and post-recovery performance over a
+25 Mbps virtual path in each direction. It includes separate recovery
+measurements and five trials per scenario. See the
+[reproduction guide](tests/integration/PERFORMANCE.md) for the isolated
+lab, timing definitions and CSV exporter. This dataset is separate from
+the public dashboard baseline below.
+
 ### Normal Operation Baseline
 
 **Experiment date:** 9 December 2026
