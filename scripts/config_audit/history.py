@@ -1,6 +1,6 @@
 """Read-only audit history discovery and validation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 import json
 import math
@@ -10,6 +10,10 @@ from pathlib import Path
 
 class AuditHistoryError(ValueError):
     """Raised when an audit history report is invalid."""
+
+
+class AuditRunConflict(AuditHistoryError):
+    """Reports with the same device and run ID contradict each other."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +47,53 @@ class AuditHistoryRecord:
     evidence_raw_sha256: str | None
     evidence_size_bytes: int | None
     changes: tuple[AuditHistoryChange, ...]
+
+
+def _same_result(first: AuditHistoryRecord, second: AuditHistoryRecord) -> bool:
+    """Compare every field except export metadata and missing legacy integrity."""
+    if first.evidence_raw_sha256 is not None and second.evidence_raw_sha256 is not None:
+        if (first.evidence_raw_sha256, first.evidence_size_bytes) != (
+            second.evidence_raw_sha256, second.evidence_size_bytes
+        ):
+            return False
+    return replace(
+        first,
+        report_path=second.report_path,
+        schema_version=second.schema_version,
+        generated_at=second.generated_at,
+        evidence_raw_sha256=second.evidence_raw_sha256,
+        evidence_size_bytes=second.evidence_size_bytes,
+    ) == second
+
+
+def unique_runs(records: list[AuditHistoryRecord]) -> list[AuditHistoryRecord]:
+    """Count each device/run once, retaining the richest compatible report.
+
+    A re-export can change the format, path and generation timestamp. It
+    cannot change the evidence, comparison or result. Separate run IDs
+    remain addressable even when the same capture was analysed again.
+    """
+    chosen: dict[tuple[str, str], AuditHistoryRecord] = {}
+    for record in records:
+        key = (record.device, record.run_id)
+        other = chosen.get(key)
+        if other is None:
+            chosen[key] = record
+            continue
+
+        if not _same_result(other, record):
+            raise AuditRunConflict(
+                f"Conflicting reports for {key[0]} / {key[1]}."
+            )
+        chosen[key] = max(
+            (other, record),
+            key=lambda r: (
+                r.schema_version == "1.1", r.evidence_raw_sha256 is not None,
+                r.generated_at, r.report_path,
+            ),
+        )
+
+    return sorted(chosen.values(), key=lambda r: r.generated_at, reverse=True)
 
 
 def _mapping(value, name):

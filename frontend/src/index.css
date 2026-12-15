@@ -452,8 +452,8 @@ a {
 
 .metric-description {
   margin-top: 3px;
-  color: #96a2b6;
-  font-size: 9px;
+  color: #52627a;
+  font-size: 11px;
 }
 
 .dashboard-grid {
@@ -705,8 +705,8 @@ a {
 
 .chart-center span {
   margin-top: 3px;
-  color: #8796ac;
-  font-size: 9px;
+  color: #52627a;
+  font-size: 11px;
 }
 
 .chart-empty {
@@ -763,6 +763,11 @@ a {
   color: #93a0b3;
   border-top: 1px solid var(--line);
   font-size: 9px;
+}
+
+.compliance-footer {
+  color: #52627a;
+  font-size: 12px;
 }
 
 .panel-link {

@@ -158,6 +158,19 @@ class TestAuditHistoryCLI(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertIn("No audit reports found", output)
 
+    def test_list_counts_runs_and_preserves_access_to_every_export(self):
+        first = self.write_report("one.json", "SAME", "R1")
+        self.write_report("two.json", "SAME", "R1")
+        args = ["history", "list", "--reports-root", str(self.reports)]
+        self.assertIn("Total records: 1", self.execute(args)[1])
+        self.assertIn("Total records: 2", self.execute(args + ["--all-versions"])[1])
+        result, output, _ = self.execute([
+            "history", "show", "--reports-root", str(self.reports),
+            "--report", str(first),
+        ])
+        self.assertEqual(result, 0)
+        self.assertIn("Report: one.json", output)
+
     def test_history_show_displays_report_details(self):
         path = self.write_report(
             "R1/drift.json",

@@ -36,7 +36,7 @@ export const getDashboardSummary = () =>
   getJson<DashboardSummary>('/api/v1/dashboard/summary')
 
 export const getPublicDashboardSummary = () =>
-  getJson<DashboardSummary>('/api/public/summary')
+  getJson<DashboardSummary>('/api/public/summary?include_counts=true')
 
 export const getAudits = (limit = 5, offset = 0) =>
   getJson<AuditListResponse>(

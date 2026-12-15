@@ -16,7 +16,10 @@ from backend.app.experiments import ExperimentDataError, load_public_experiment
 
 from scripts.config_audit.history import (
     AuditHistoryError,
+    AuditHistoryRecord,
     AuditHistoryRepository,
+    AuditRunConflict,
+    unique_runs,
 )
 
 
@@ -273,16 +276,38 @@ def public_normal_operation_experiment():
         ) from exc
 
 
+def _read_runs(
+    request: Request, *, device: str | None = None, run_id: str | None = None
+) -> tuple[list[AuditHistoryRecord], int]:
+    """Resolve compatible versions before filtering by outcome or paginating."""
+    try:
+        files = get_history_repository(request).list_records(device=device)
+        if run_id is not None:
+            files = [r for r in files if r.run_id == run_id]
+        return unique_runs(files), len(files)
+    except AuditRunConflict as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="Audit report identifier is ambiguous.",
+        ) from exc
+    except AuditHistoryError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to read audit history.",
+        ) from exc
+
+
 @app.get(
     "/api/public/summary",
     tags=["Public Dashboard"],
 )
-def public_dashboard_summary(request: Request):
-    summary = dashboard_summary(request)
+def public_dashboard_summary(request: Request, include_counts: bool = False):
+    records, file_count = _read_runs(request)
+    summary = _summarize_runs(records)
 
     # Explicit public allowlist: never expose device identifiers,
     # configuration hashes, report paths, or raw audit records.
-    return {
+    payload = {
         "total_audits": summary.total_audits,
         "status_counts": summary.status_counts.model_dump(),
         "average_compliance_score_percent":
@@ -290,6 +315,10 @@ def public_dashboard_summary(request: Request):
         "devices_with_history": summary.devices_with_history,
         "latest_audit_at": summary.latest_audit_at,
     }
+    if include_counts:
+        payload["report_files"] = file_count
+        payload["evidence_sources"] = len({r.evidence_source for r in records})
+    return payload
 
 
 @app.get("/health", tags=["Health"])
@@ -307,16 +336,11 @@ def health_check():
     dependencies=[Depends(require_api_token)],
 )
 def dashboard_summary(request: Request) -> DashboardSummaryResponse:
-    repository = get_history_repository(request)
+    records, _ = _read_runs(request)
+    return _summarize_runs(records)
 
-    try:
-        records = repository.list_records()
-    except AuditHistoryError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to read audit history.",
-        ) from exc
 
+def _summarize_runs(records: list[AuditHistoryRecord]) -> DashboardSummaryResponse:
     status_counts = {
         status: sum(record.status == status for record in records)
         for status in ("compliant", "drift", "invalid")
@@ -366,18 +390,9 @@ def list_audits(
                 detail="Device filter must not be blank.",
             )
 
-    repository = get_history_repository(request)
-
-    try:
-        records = repository.list_records(
-            device=device,
-            status=status,
-        )
-    except AuditHistoryError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to read audit history.",
-        ) from exc
+    records, _ = _read_runs(request, device=device)
+    if status is not None:
+        records = [r for r in records if r.status == status]
 
     total = len(records)
     paginated_records = records[offset:offset + limit]
@@ -404,31 +419,12 @@ def get_audit_detail(
     request: Request,
 ) -> AuditDetailResponse:
 
-    repository = get_history_repository(request)
-
-    try:
-        records = repository.list_records(device=device)
-    except AuditHistoryError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to read audit history.",
-        ) from exc
-
-    matches = [
-        record for record in records
-        if record.run_id == run_id
-    ]
+    matches, _ = _read_runs(request, device=device, run_id=run_id)
 
     if not matches:
         raise HTTPException(
             status_code=404,
             detail="Audit report not found.",
-        )
-
-    if len(matches) > 1:
-        raise HTTPException(
-            status_code=409,
-            detail="Audit report identifier is ambiguous.",
         )
 
     return AuditDetailResponse.model_validate(matches[0])

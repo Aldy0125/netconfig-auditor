@@ -966,18 +966,65 @@ Test results should be rerun after subsequent source changes.
 | Git Integration API | Not yet implemented |
 | Full Six-Workspace Integration | In progress |
 
-### Latest Recorded Audit Snapshot
+### Audit runs and evidence
+
+An audit run is identified by the pair `(device, run_id)`. The history list,
+detail API and dashboard resolve compatible exports before filtering by
+status or paginating. The repository still retains each original file.
+When exports agree, prefer schema 1.1, then available evidence integrity,
+the newest export time and finally the lexicographically last report path.
+The latest audit time refers to the selected report's generation time.
+
+Conflicting inputs, digests, outcomes or change details under the same
+identity produce HTTP 409 for affected queries. Inspect the original files
+before deciding how to resolve the conflict. Distinct run IDs stay separate
+even if a capture was analysed more than once. The number of evidence paths
+is informational and cannot establish independent measurements.
+
+From the repository root, compare the two views without editing reports.
+
+```bash
+python -m scripts.config_audit.cli history list
+python -m scripts.config_audit.cli history list --all-versions
+```
+
+The public endpoint `/api/public/summary?include_counts=true` adds
+`report_files` and `evidence_sources` as counts only. The default response
+keeps its existing fields. The following snapshot covers the bundled
+smoke and integration reports through 2 December 2026.
 
 | Metric | Value |
 |---|---:|
-| Total Audits | 13 |
-| Compliant | 10 |
-| Drift | 3 |
+| Report files | 13 |
+| Audit runs | 8 |
+| Distinct evidence paths | 6 |
+| Compliant | 6 |
+| Drift | 2 |
 | Invalid | 0 |
-| Average Compliance Score | 93.41% |
+| Compliant share | 75% |
+| Average Compliance Score | 92.86% |
 | Devices with Audit History | 1 |
 
-These values represent the recorded audit history, not live network status.
+All eight runs concern R1. Both drift runs reference one captured input.
+The dashboard's percentage of compliant runs and mean configuration match
+answer different questions. Neither measures current router availability.
+
+### FRR comparison policy
+
+The three-node targets declare `domainname localdomain` explicitly. Missing
+or changed domain names remain visible. In the single default OSPF instance,
+the normalizer maps `passive-interface NAME` to `ip ospf passive` at the end
+of the matching interface, preserving its original line number. It keeps
+other command ordering intact. Ambiguous scopes, overrides, address-specific
+forms and duplicate flags retain literal comparisons. Raw evidence and
+archived reports are never rewritten. Recompute canonical hashes for new
+comparisons involving legacy passive-interface syntax.
+
+Verify the three archived FRR snapshots and negative controls locally.
+
+```bash
+python -m unittest discover -s tests/unit -p 'test_ospf_normalization.py' -v
+```
 
 ---
 

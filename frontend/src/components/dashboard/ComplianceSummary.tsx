@@ -23,7 +23,10 @@ export default function ComplianceSummary({
       ].filter((item) => item.value > 0)
     : []
 
-  const compliance = summary?.average_compliance_score_percent
+  const averageScore = summary?.average_compliance_score_percent
+  const compliantShare = summary && summary.total_audits > 0
+    ? (100 * summary.status_counts.compliant) / summary.total_audits
+    : null
 
   return (
     <section className="panel compliance-panel">
@@ -65,9 +68,9 @@ export default function ComplianceSummary({
 
               <div className="chart-center">
                 <strong>
-                  {compliance == null ? '—' : `${compliance.toFixed(1)}%`}
+                  {compliantShare == null ? '—' : `${Number(compliantShare.toFixed(1))}%`}
                 </strong>
-                <span>Compliance</span>
+                <span>Compliant</span>
               </div>
             </>
           ) : (
@@ -100,7 +103,7 @@ export default function ComplianceSummary({
 
       <div className="compliance-footer">
         <ShieldCheck size={15} />
-        Average score from historical audit reports
+        Average configuration match: {averageScore == null ? '—' : `${averageScore.toFixed(2)}%`}
       </div>
     </section>
   )

@@ -45,12 +45,15 @@ export default function MetricCards({
   summary,
   loading,
 }: MetricCardsProps) {
+  const hasCounts = summary?.report_files != null && summary.evidence_sources != null
   return (
     <div className="metric-grid">
       <MetricCard
-        label="Total Audits"
+        label={hasCounts ? 'Audit Runs' : 'Total Audits'}
         value={loading ? '—' : summary?.total_audits ?? '—'}
-        description="Historical audit reports"
+        description={hasCounts
+          ? `${summary.report_files} report files · ${summary.evidence_sources} evidence paths`
+          : 'Historical audit reports'}
         icon={FileText}
         tone="blue"
       />

@@ -1,5 +1,7 @@
 export interface DashboardSummary {
   total_audits: number
+  report_files?: number
+  evidence_sources?: number
   status_counts: {
     compliant: number
     drift: number

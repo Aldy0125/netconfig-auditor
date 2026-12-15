@@ -19,6 +19,7 @@ from scripts.config_audit.report_generator import (
 from scripts.config_audit.history import (
     AuditHistoryError,
     AuditHistoryRepository,
+    unique_runs,
 )
 
 from scripts.config_audit.backup import BackupRepository
@@ -158,14 +159,16 @@ def _run_audit(args) -> int:
 def _run_history_list(args) -> int:
     repository = AuditHistoryRepository(args.reports_root)
 
-    records = repository.list_records(
-        device=args.device,
-        status=args.status,
-    )
+    records = repository.list_records(device=args.device)
+    if not args.all_versions:
+        records = unique_runs(records)
+    if args.status:
+        records = [r for r in records if r.status == args.status]
 
     print("========== AUDIT HISTORY ==========")
     print("Reports root:", repository.reports_root)
     print("Total records:", len(records))
+    print("Distinct evidence paths:", len({r.evidence_source for r in records}))
 
     if not records:
         print("[INFO] No audit reports found.")
@@ -804,6 +807,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--reports-root",
         default="reports",
         help="Root directory containing JSON audit reports.",
+    )
+    history_list_parser.add_argument(
+        "--all-versions",
+        action="store_true",
+        help="List every report file, including older exports of a run.",
     )
     history_list_parser.add_argument(
         "--device",

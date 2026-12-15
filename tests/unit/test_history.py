@@ -3,11 +3,14 @@
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from scripts.config_audit.history import (
     AuditHistoryError,
     AuditHistoryRepository,
+    AuditRunConflict,
+    unique_runs,
 )
 
 
@@ -99,6 +102,54 @@ class TestAuditHistoryRepository(unittest.TestCase):
                 {record.schema_version for record in records},
                 {"1.0", "1.1"},
             )
+            runs = unique_runs(records)
+            self.assertEqual(len(runs), 1)
+            self.assertEqual(runs[0].schema_version, "1.1")
+            self.assertEqual(unique_runs(records[::-1]), runs)
+            self.assertEqual(len(AuditHistoryRepository(root).list_records()), 2)
+
+    def test_conflicting_reports_are_not_hidden_by_a_legacy_export(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.write_report(root, "first.json", make_report())
+            self.write_report(root, "legacy.json", make_report(schema="1.0"))
+            first, legacy = AuditHistoryRepository(root).list_records()
+            for field, value in (
+                ("desired_sha256", "b" * 64),
+                ("actual_sha256", "b" * 64),
+                ("evidence_source", "second.txt"),
+                ("evidence_raw_sha256", "d" * 64),
+                ("evidence_size_bytes", 123),
+                ("compliance_score_percent", 98),
+            ):
+                with self.subTest(field=field):
+                    other = replace(first, **{field: value})
+                    with self.assertRaises(AuditRunConflict):
+                        unique_runs([first, legacy, other])
+
+    def test_repeated_measurements_are_distinct_even_with_matching_hashes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.write_report(root, "a.json", make_report(run_id="A"))
+            self.write_report(root, "b.json", make_report(run_id="B"))
+            self.write_report(root, "c.json", make_report(run_id="B", device="R2"))
+            records = AuditHistoryRepository(root).list_records()
+            self.assertEqual(len(unique_runs(records)), 3)
+
+    def test_resolved_runs_sorted_by_selected_report_timestamp(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.write_report(root, "a.json", make_report(run_id="A"))
+            self.write_report(root, "a-copy.json", make_report(run_id="A"))
+            self.write_report(root, "b.json", make_report(
+                run_id="B", generated_at="2026-12-01T00:00:00Z"
+            ))
+            self.write_report(root, "a-legacy.json", make_report(
+                run_id="A", schema="1.0", generated_at="2026-12-02T00:00:00Z"
+            ))
+            records = AuditHistoryRepository(root).list_records()
+            self.assertEqual([r.run_id for r in unique_runs(records)], ["B", "A"])
+            self.assertEqual(unique_runs(records), unique_runs(records[::-1]))
 
     def test_duplicate_run_ids_are_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
