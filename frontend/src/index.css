@@ -561,3 +561,5 @@ svg { flex-shrink: 0; }
 .scenario-panel .panel-link { overflow-wrap:anywhere; }
 @media(max-width:900px) { .scenario-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .scenario-row h3 { grid-column:1/-1; } .scenario-insight { grid-template-columns:1fr; gap:12px; } }
 @media(max-width:580px) { .scenario-row,.scenario-recovery dl { grid-template-columns:1fr; } .scenario-toolbar { align-items:flex-start; flex-direction:column; } .scenario-toolbar select { width:100%; } }
+
+.recovery-spread { display:block; font-size:.8125rem; font-weight:400; color:var(--muted); }

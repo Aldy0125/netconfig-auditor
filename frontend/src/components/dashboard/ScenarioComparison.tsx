@@ -80,10 +80,10 @@ export default function ScenarioComparison() {
         <dl>
           {recovery.map(item => {
             const row = scenarioEvidence.find(value => value.metric === item.key)
-            return <div key={item.key}><dt>{item.label}</dt><dd>{row ? `${format(row.mean)} s` : 'Unavailable'}</dd>{row && <p className="comparison-stats">SD {format(row.sd)} s</p>}</div>
+            return <div key={item.key}><dt>{item.label}</dt><dd>{row ? `${format(row.mean)} s` : 'Unavailable'}{row && <span className="recovery-spread">SD {format(row.sd)} s</span>}</dd></div>
           })}
         </dl>
-        <p className="muted">The intervals overlap and must not be added. Recovery requires three consecutive successful ping replies in each direction.</p>
+        <p className="muted">The timing intervals overlap and must not be added. Recovery requires three consecutive successful ping replies in each direction. Manual versus automated configuration timing has not been measured in this dataset.</p>
       </div>
       <p className="panel-note">Isolated WSL2 lab, not production capacity. These results are not directly comparable to the unshaped 9 December baseline below. The snapshot is bundled from published aggregate statistics, not live telemetry.</p>
       <a className="panel-link" href={source} target="_blank" rel="noopener noreferrer">Read published experiment report (opens in new tab)</a>

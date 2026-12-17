@@ -3,8 +3,9 @@
 React and TypeScript frontend for the NetConfig Auditor network
 automation and Infrastructure as Code project.
 
-The frontend provides the Overview Dashboard, network workspace
-navigation, audit summaries, device inventory, and backup summaries.
+The redesign candidate provides historical audit-run summaries, declared topology,
+controlled experiment comparisons, the separate public baseline and workspace
+navigation. Private inventory, backup browsing and execution remain unconnected.
 
 ## Technology Stack
 
@@ -34,10 +35,16 @@ src/
 |   |   |-- DeviceInventory.tsx
 |   |   |-- MetricCards.tsx
 |   |   |-- NetworkTopology.tsx
+|   |   |-- ScenarioComparison.tsx
+|   |   |-- ExperimentEvidence.tsx
+|   |   |-- NetworkPerformance.tsx
+|   |   |-- DataState.tsx
 |   |   |-- RecentAuditResults.tsx
 |   |-- layout/
 |       |-- Sidebar.tsx
 |       |-- Topbar.tsx
+|-- data/
+|   |-- scenarioEvidence.ts
 |-- hooks/
 |-- layouts/
 |   |-- MainLayout.tsx
@@ -61,16 +68,14 @@ the dashboard components.
 | `MetricCards.tsx` | Audit and device-history metrics |
 | `NetworkTopology.tsx` | Declared device topology presentation |
 | `ComplianceSummary.tsx` | Historical audit distribution and compliance score |
-| `RecentAuditResults.tsx` | Recent audit table and detail navigation |
-| `DeviceInventory.tsx` | Registered devices, management IPs, connection status, and infrastructure navigation |
-| `BackupSummary.tsx` | Backup metrics, integrity status, and backup history |
+| `ScenarioComparison.tsx` | Six metrics and recovery statistics from the published 15 December CSV |
+| `ExperimentEvidence.tsx` | Independent public baseline request |
+| `NetworkPerformance.tsx` | Baseline directional statistics |
 
-`DeviceInventory.tsx` and `BackupSummary.tsx` are separate,
-modular dashboard components. `OverviewPage.tsx` coordinates
-their data and passes the required props.
-
-Dashboard requests use `Promise.allSettled()` so individual API
-failures can be reported without discarding all available results.
+Legacy inventory, backup and recent audit components remain in source but
+are not rendered. The two public requests use independent resource states;
+invalid responses and timeouts are reported separately. The controlled
+experiment snapshot is not live telemetry or an API fallback.
 
 ## Layout and Navigation
 
@@ -78,7 +83,7 @@ failures can be reported without discarding all available results.
 
 - Desktop uses the persistent left sidebar.
 - Mobile uses a hamburger menu.
-- The mobile navigation drawer slides in from the right.
+- The mobile navigation uses a native modal drawer on the left.
 - The overlay, close button, and navigation selection close the drawer.
 - React Router handles workspace navigation.
 
@@ -94,14 +99,17 @@ The API service (`src/services/api.ts`) defines these request helpers:
 
 | Helper | Endpoint | Purpose |
 |---|---|---|
+| `getPublicDashboardSummary()` | `/api/public/summary?include_counts=true` | Historical unique audit runs |
+| `getPublicExperiment()` | `/api/public/experiments/normal-operation` | Recorded baseline |
 | `getDashboardSummary()` | `/api/v1/dashboard/summary` | Dashboard summary |
 | `getAudits()` | `/api/v1/audits` | Audit history |
 | `getDevices()` | `/api/v1/devices` | Declared device inventory |
 | `getDevice()` | `/api/v1/devices/{device}` | Device detail request helper |
 | `getBackups()` | `/api/v1/backups` | Backup inventory |
 
-The Overview page currently loads dashboard summary, audit history,
-device inventory, and backup inventory.
+The Overview uses only the two public helpers. Private helpers are retained
+for future authenticated integration. The bundled statistics originate from
+`reports/experiments/three-scenarios/20261215/summary.csv`.
 
 The backend also exposes `/health` and an audit detail endpoint.
 Dedicated frontend service helpers for those endpoints are not
@@ -200,6 +208,10 @@ npm run build
 
 The build command runs `tsc -b` before Vite generates production
 assets.
+
+The browser regression in `frontend/tests/ui_smoke.py` is run by the
+Dashboard Verification workflow. It checks public/private routing, responsive
+layout, themes, error states, and controlled experiment statistics against the CSV.
 
 ## Development Notes
 

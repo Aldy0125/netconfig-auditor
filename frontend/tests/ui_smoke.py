@@ -4,6 +4,7 @@ Run the backend, public frontend, private frontend and optional empty-history
 backend as described in docs/frontend-redesign-verification.md.
 """
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -40,7 +41,7 @@ def assert_layout(page, width, height=900):
         f"Page overflows at {width}px on {page.url}"
     )
     bad_targets = page.evaluate(
-        """() => Array.from(document.querySelectorAll('button, a[href]'))
+        """() => Array.from(document.querySelectorAll('button, a[href], select'))
           .filter(el => el.checkVisibility() && !el.classList.contains('skip-link'))
           .filter(el => {
             const r = el.getBoundingClientRect();
@@ -118,7 +119,8 @@ def verify_real_evidence(page):
             expect(section.locator(".comparison-label strong").nth(row)).to_contain_text(formatted)
     expect(page.get_by_role("list", name="Declared path from host H1 through routers R1, R2, R3 to host H2").locator("li")).to_have_count(5)
     expect(page.get_by_text("Declared, not live.")).to_be_visible()
-    expect(page.locator(".metric-scale")).to_have_count(4)
+    expect(page.locator(".performance-panel .metric-scale")).to_have_count(4)
+    expect(page.locator(".scenario-panel .metric-scale")).to_have_count(1)
     expect(page.get_by_text("Relative bars compare directions", exact=False)).to_be_visible()
     for direction in ("forward", "reverse"):
         udp = experiment["protocols"]["udp"][direction]
@@ -235,7 +237,7 @@ def test_private(browser):
             expect(page.locator(".artifact-list li").first).to_be_visible()
             if path == "testing":
                 expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
-                expect(page.locator("main section").first).to_have_class("panel performance-panel")
+                expect(page.locator("main section").first).to_have_class("panel scenario-panel")
             else:
                 expect(page.get_by_text("Integration coming soon")).to_be_visible()
             for width in (1024, 768, 390, 320):
@@ -398,21 +400,56 @@ def test_accessibility_modes(browser):
 
 
 def test_scenario_comparison(browser):
+    root = Path(__file__).resolve().parents[2]
+    source = root / "reports/experiments/three-scenarios/20261215/summary.csv"
+    metrics = {
+        "TCP throughput (Mbps)": ("tcp_mbps", "Mbps"),
+        "Round-trip latency (ms)": ("rtt_ms", "ms"),
+        "UDP throughput (Mbps)": ("udp_mbps", "Mbps"),
+        "UDP jitter (ms)": ("udp_jitter_ms", "ms"),
+        "UDP packet loss (%)": ("udp_loss_pct", "%"),
+        "ICMP packet loss (%)": ("ping_loss_pct", "%"),
+    }
+    with source.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    expected = {(r["scenario"], r["direction"], r["metric"]): r for r in rows}
+    def fmt(value):
+        return f"{float(value):,.3f}"
     for url in (PUBLIC, PRIVATE + "/testing"):
-        page = browser.new_page(viewport={"width": 390, "height": 900})
+        page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light")
         page.goto(url)
         section = page.get_by_role("region", name="Controlled network experiments")
         expect(section.get_by_text("80.6%")).to_be_visible()
-        expect(section.get_by_text("12.391 s")).to_be_visible()
-        expect(section.get_by_text("23.054 Mbps", exact=True)).to_be_visible()
         selector = section.get_by_label("Compare metric")
-        selector.select_option(label="Round-trip latency (ms)")
-        expect(section.get_by_text("54.371 ms", exact=True)).to_be_visible()
-        selector.select_option(label="UDP packet loss (%)")
-        expect(section.get_by_text("2.980 %", exact=True)).to_be_visible()
-        assert_layout(page, 390)
-        screenshot(page, "scenario-mobile-" + ("private" if url != PUBLIC else "public"))
+        for label, (key, unit) in metrics.items():
+            selector.select_option(label=label)
+            expect(selector).to_have_value(str(list(metrics).index(label)))
+            for index, scenario in enumerate(("normal", "high", "fault")):
+                group = section.locator(".scenario-row").nth(index)
+                for j, direction in enumerate(("forward", "reverse")):
+                    row = expected[scenario, direction, key]
+                    item = group.locator(".scenario-direction").nth(j)
+                    expect(item.locator(".comparison-label strong")).to_have_text(f"{fmt(row['mean'])} {unit}")
+                    expect(item.locator(".comparison-stats")).to_have_text(
+                        f"SD {fmt(row['sample_sd'])} · Min {fmt(row['minimum'])} · Max {fmt(row['maximum'])}"
+                    )
+        for index, key in enumerate(("detection_s", "ansible_s", "recovery_s")):
+            row = expected["fault", "both", key]
+            expect(section.locator(".scenario-recovery dd").nth(index)).to_contain_text(f"{fmt(row['mean'])} s")
+        selector.focus()
+        page.keyboard.press("Home")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Enter")
+        expect(selector).to_have_value("1")
+        for theme in ("light", "dark"):
+            expect(page.locator("html")).to_have_attribute("data-theme", theme)
+            for width in (1440, 768, 390, 320):
+                assert_layout(page, width)
+            screenshot(page, "scenario-" + theme + "-" + ("private" if url != PUBLIC else "public"))
+            if theme == "light":
+                page.get_by_role("button", name="Switch to dark mode").click()
         page.close()
+    print("Controlled evidence: all six metrics, directional statistics, recovery timing, keyboard selection and both themes checked against source CSV")
 
 
 def test_loading_reservation(browser):

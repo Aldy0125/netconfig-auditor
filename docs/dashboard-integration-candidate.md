@@ -9,3 +9,9 @@ Static inspection: source changes scoped to frontend, existing routes and public
 ## Follow-up: controlled evidence view
 
 The previous integration commit's workflow 50030063162 completed successfully, including both builds, lint, backend and unit regression and browser regression; the artifact exists. This follow-up adds a metric selector, directional comparisons on a shared scale, recovery timing and a pinned source link. The 39 allowlisted aggregate rows are transcribed from the public summary CSV; no raw records, private data, or new backend requests. Native select and source link have visible names and existing theme/focus tokens. New browser assertions cover metric changes and mobile sizing. Fresh verification is pending for this revision; earlier workflow success does not cover it.
+
+## Multi-skill review and regression correction
+
+The twenty installed skill files were inventoried. The UI, human, mobile, copy, code-comment, React, frontend builder, Playwright, network dashboard and engineering, IaC, backend, security, GitHub, academic, README and skill-audit guidance informed this revision. Pixel cloning is out of scope (no approved external reference); bitmap generation is unnecessary (existing native charts and icons). No new assets or lab changes.
+
+The b71e183 push and PR jobs both reached the browser stage with builds, lint, unit and backend regression successful. Their browser assertions failed because a global selector counted the new scenario scale as a fifth baseline chart scale; the earlier startup failure did not recur. Scope baseline checks to the baseline panel and verify the separate scenario panel, all six metrics and source CSV statistics, keyboard selection, themes, and narrow layouts. Correct frontend documentation to match actual active components. New verification remains pending; do not merge on historical success alone.
