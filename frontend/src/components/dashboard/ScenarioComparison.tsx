@@ -31,7 +31,7 @@ export default function ScenarioComparison() {
   const high = scenarioEvidence.filter(row => row.metric === 'tcp_mbps' && row.scenario === 'high')
   const drop = 100 * (1 - high.reduce((a, r) => a + r.mean, 0) / normal.reduce((a, r) => a + r.mean, 0))
   return (
-    <section className="panel scenario-panel" aria-labelledby="scenario-title">
+    <section id="controlled-experiments" tabIndex={-1} className="panel scenario-panel" aria-labelledby="scenario-title">
       <div className="panel-heading">
         <div>
           <h2 id="scenario-title">Controlled network experiments</h2>

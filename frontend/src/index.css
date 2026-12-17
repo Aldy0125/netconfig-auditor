@@ -5,23 +5,24 @@
   font-size: 100%;
   line-height: 1.5;
   color-scheme: light;
-  --canvas: #f4f6f8;
+  --canvas: #f4f4f4;
   --surface: #ffffff;
-  --text: #162838;
-  --muted: #536477;
-  --accent: #175c9e;
-  --accent-soft: #e8f0f8;
+  --text: #161616;
+  --muted: #525252;
+  --accent: #0043ce;
+  --focus: #0f62fe;
+  --accent-soft: #e8f0fe;
   --compliant: #197044;
   --drift: #875600;
   --invalid: #ad333d;
-  --line: #d5dee7;
-  --control-border: #63748a;
-  --track: #e1e8ef;
-  --hover: #edf2f6;
+  --line: #e0e0e0;
+  --control-border: #626262;
+  --track: #e0e0e0;
+  --hover: #e8e8e8;
   --overlay-shadow: 0 12px 32px rgb(15 23 32 / 22%);
-  --radius-control: 6px;
-  --radius-panel: 8px;
-  --radius-dialog: 12px;
+  --radius-control: 4px;
+  --radius-panel: 0px;
+  --radius-dialog: 8px;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   color: var(--text);
   background: var(--canvas);
@@ -29,19 +30,20 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #0f1720;
-  --surface: #17232f;
-  --text: #e9f0f6;
-  --muted: #b4c1d0;
-  --accent: #78b9f1;
-  --accent-soft: #203c52;
+  --canvas: #010102;
+  --surface: #0f1011;
+  --text: #f7f8f8;
+  --muted: #d0d6e0;
+  --accent: #828fff;
+  --focus: #828fff;
+  --accent-soft: #25283d;
   --compliant: #75d5a2;
   --drift: #f1c66d;
   --invalid: #ffa9ad;
-  --line: #344556;
-  --control-border: #98a9bc;
-  --track: #344556;
-  --hover: #213443;
+  --line: #23252a;
+  --control-border: #8a8f98;
+  --track: #23252a;
+  --hover: #18191a;
   --overlay-shadow: 0 12px 32px rgb(0 0 0 / 40%);
 }
 
@@ -53,10 +55,10 @@ a { color: var(--accent); }
 a[href], button, summary, select, label[for], input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"], [role="switch"] { cursor: pointer; }
 button:disabled, input:disabled, select:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 button:disabled { opacity: .6; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 h1, h2, h3, p, dl, dd, ol { margin: 0; }
 h1, h2, h3 { line-height: 1.25; }
-h2 { font-size: 1.25rem; font-weight: 650; }
+h2 { font-size: 1.25rem; font-weight: 500; }
 h3 { font-size: 1rem; font-weight: 650; }
 svg { flex-shrink: 0; }
 
@@ -172,12 +174,12 @@ svg { flex-shrink: 0; }
 
 .app-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .topbar {
-  min-height: 64px;
+  min-height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 32px;
+  padding: 8px 24px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
@@ -214,7 +216,7 @@ svg { flex-shrink: 0; }
 .secondary-button:hover { text-decoration: underline; }
 .mobile-menu-button, .mobile-drawer { display: none; }
 .page-container {
-  padding: 32px 32px 48px;
+  padding: 32px 24px 48px;
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
@@ -227,7 +229,8 @@ svg { flex-shrink: 0; }
   gap: 16px;
   margin-bottom: 24px;
 }
-.page-heading h1 { font-size: clamp(1.75rem, 2.3vw, 2rem); font-weight: 720; letter-spacing: -.035em; }
+.page-heading h1 { font-size: clamp(1.75rem, 2.3vw, 2rem); font-weight: 400; letter-spacing: -.02em; }
+:root[data-theme="dark"] .page-heading h1 { font-weight: 600; }
 .page-heading p { color: var(--muted); margin-top: 8px; font-size: .9375rem; max-width: 70ch; }
 .overview-page, .workspace-page { min-width: 0; }
 .panel {
@@ -390,16 +393,17 @@ svg { flex-shrink: 0; }
 .experiment-context h3 { color: var(--text); margin-bottom: 8px; }
 .experiment-context p + p { margin-top: 8px; }
 
-.workspace-panel { max-width: 850px; }
+.workspace-panel { max-width: 1120px; }
 .workspace-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 24px; }
 .workspace-heading > svg { color: var(--accent); }
 .workspace-heading p { margin-top: 4px; }
 .workspace-details { display: grid; gap: 0; }
-.workspace-details > div { padding: 20px 0; border-top: 1px solid var(--line); }
+.workspace-details > div { display:grid; grid-template-columns:minmax(0, 12rem) minmax(0,1fr); gap:16px; padding: 20px 0; border-top: 1px solid var(--line); }
 .workspace-details dt { font-size: .875rem; font-weight: 650; margin-bottom: 6px; }
 .workspace-details dd { color: var(--muted); max-width: 70ch; font-size: .9375rem; }
-.artifact-list { margin: 8px 0 0; padding-left: 1.25rem; list-style: disc; }
-.artifact-list li + li { margin-top: 4px; }
+.artifact-list { margin: 0; padding:0; list-style:none; }
+.artifact-list li { padding:8px 12px; background:var(--canvas); overflow-wrap:anywhere; border-bottom:1px solid var(--line); }
+.artifact-list li:first-child { border-top:1px solid var(--line); }
 .artifact-list code { font-family: var(--mono); font-size: .8125rem; overflow-wrap: anywhere; }
 .workspace-footer { padding-top: 20px; border-top: 1px solid var(--line); }
 
@@ -563,3 +567,12 @@ svg { flex-shrink: 0; }
 @media(max-width:580px) { .scenario-row,.scenario-recovery dl { grid-template-columns:1fr; } .scenario-toolbar { align-items:flex-start; flex-direction:column; } .scenario-toolbar select { width:100%; } }
 
 .recovery-spread { display:block; font-size:.8125rem; font-weight:400; color:var(--muted); }
+
+/* Section index uses real anchors to shorten long evidence pages. */
+.section-index { display:flex; flex-wrap:wrap; gap:4px 16px; margin-bottom:24px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.section-index a { display:inline-flex; align-items:center; min-height:44px; min-width:44px; max-width:100%; padding:8px 4px; font-size:.875rem; font-weight:600; text-decoration:none; overflow-wrap:anywhere; border-bottom:2px solid transparent; }
+.section-index a:hover { border-bottom-color:var(--accent); text-decoration:underline; background:var(--hover); }
+.section-index a:active { background:var(--accent-soft); }
+.overview-page > section[id] { scroll-margin-top:16px; }
+@media(max-width:580px) { .section-index { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 8px; } .workspace-details > div { grid-template-columns:1fr; gap:4px; } }
+@media(max-width:360px) { .section-index { grid-template-columns:1fr; } }

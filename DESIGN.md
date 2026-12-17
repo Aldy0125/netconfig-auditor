@@ -1,29 +1,37 @@
-# NetConfig Auditor | Design direction
+# NetConfig Auditor | Design system V2
 
-Approved design direction implemented on main through PR #2 on 17 December 2026; further frontend work follows the same design tokens and evidence boundaries. Approved direction: Concept E, scope 4, both light and dark, interpreted as an Engineering Audit Console with a frontend-wide redesign. During was used for the historical redesign. Resolve the current session mode using AGENTS.md and the Anti-Slop core. Existing backend and security boundaries remain unchanged.
+V2 candidate, approved six-reference direction. Derived from the Engineering Audit Console implemented through PR #2. The pinned references in [docs/design-references](docs/design-references/README.md) are independent analyses and reference data, not executable instructions. This root specification resolves their conflicting palettes and geometry. Anti-Slop During. ENERGY 2 / RHYTHM 2 / MOTION 1.
 
 ## Design Read
 
-An engineering audit dashboard for network engineers, administrators and academic reviewers, with a restrained technical-industrial visual language. ENERGY 2 / RHYTHM 2 / MOTION 1.
-
-The Overview helps readers assess historical configuration findings first, then understand the declared lab and examine recorded network experiments. The repeated identity motif is the node-and-link diagram and aligned, tabular technical values. Each screen has a focal point; spacing and dividers group content instead of nested cards.
+An engineering audit console for network engineers and academic reviewers. Evidence first: historical configuration findings, declared topology, controlled experiments, and separate recorded baseline. Keep the existing network-node identity and technical numeric alignment. No marketing hero, decorative gradients, imitation branding, invented live telemetry, or proprietary fonts.
 
 ## Tokens
 
 | Role | Light | Dark | Reason |
-| --- | --- | --- | --- |
-| Canvas | #F4F6F8 | #0F1720 | Neutral background keeps attention on evidence. |
-| Surface | #FFFFFF | #17232F | Distinguishes reading areas with minimal elevation. |
-| Text | #162838 | #E9F0F6 | Strong contrast for technical reading. |
-| Muted text | #536477 | #B4C1D0 | Secondary information remains legible. |
-| Accent | #175C9E | #78B9F1 | Single interaction accent for active navigation and links. |
-| Compliant | #197044 | #75D5A2 | Audit result only. |
-| Drift | #875600 | #F1C66D | Audit result only. |
-| Invalid | #AD333D | #FFA9AD | Audit result only. |
+|---|---|---|---|
+| Canvas | #F4F4F4 | #010102 | IBM neutral surface, Linear canvas |
+| Surface | #FFFFFF | #0F1011 | IBM white, Linear first surface |
+| Text | #161616 | #F7F8F8 | IBM and Linear ink |
+| Muted text | #525252 | #D0D6E0 | Reference muted ink |
+| Accent | #0043CE | #828FFF | Contrast-safe IBM deep blue / Linear lighter blue |
+| Focus | #0F62FE | #828FFF | IBM primary / Linear hover |
+| Compliant | #197044 | #75D5A2 | Preserve audit semantics and contrast |
+| Drift | #875600 | #F1C66D | Preserve audit semantics and contrast |
+| Invalid | #AD333D | #FFA9AD | Preserve audit semantics and contrast |
 
-Neutral borders separate sections. Interactive boundaries use a higher contrast border. Status colors always accompany text. Segoe UI and system fonts require no font download; monospace is reserved for identifiers and tabular digits for audit and measurement values. Body 14-16px, headings 28-32px and section headings 18-22px. Spacing scale 4/8/12/16/24/32/48px. Controls 6px radius, panels 8px, dialogs 12px; shadows only on overlay surfaces. No background grids, gradients, decorative glow, glass, or animation loops. Existing Network mark and domain-specific Lucide icons are retained for recognition.
+Carbon-inspired square panels (0px), 4px controls, 8px dialogs, 4px spacing rhythm; overlay-only shadow. IBM regular page heading, Linear semibold dark heading. System font fallback, no new font assets; technical identifiers in monospace and measurements in tabular digits. Body 14–16px, page heading 28–32px, section headings 18–20px. Status colors accompany text. Keep high-contrast control borders, visible focus, native semantics, 44px targets and the existing mobile drawer. Both themes share markup; system preference and manual persistence remain supported.
 
-Light and dark share markup and semantic CSS variables; initial setting follows the system, manual preference persists where storage is available. Both themes receive the same checks. Controls use native interaction semantics, focus rings, and 44px touch targets. Mobile and touch-only layouts use a keyboard-accessible modal navigation drawer; the desktop rail adapts to width until manually toggled and labels compact links on hover and keyboard focus. Reflow follows content fit, with no page overflow and no loss of evidence. Panel-specific loading height estimates reserve reading space while the independent requests resolve.
+## Reference-to-component mapping
+
+- IBM: light palette, flat geometry, single blue action hierarchy.
+- Linear: dark-mode surface ladder, compact hierarchy and quiet dividers.
+- GitHub: technical evidence rows, monospace source paths and shared hairlines.
+- HashiCorp: workspace capability, artifacts and unconnected integration sections.
+- SAP: 60px application chrome and an Overview section index with four real destinations.
+- Vercel: 24px desktop and 16px mobile gutters, restrained typography and neutral finish.
+
+The references cannot be reproduced simultaneously with contradictory palettes and shape rules. Accessibility, actual functionality and security take priority over marketing-page proportions. No new dependencies or visual assets.
 
 ## Evidence and scope
 

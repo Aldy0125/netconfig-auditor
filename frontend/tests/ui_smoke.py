@@ -164,7 +164,8 @@ def test_public(browser):
     page.goto(PUBLIC)
     wait_evidence(page)
     verify_real_evidence(page)
-    expect(page.get_by_role("navigation").get_by_role("link")).to_have_count(1)
+    expect(page.get_by_role("navigation", name="Main navigation").get_by_role("link")).to_have_count(1)
+    expect(page.get_by_role("navigation", name="Overview sections").get_by_role("link")).to_have_count(4)
     expect(page.locator("h1")).to_have_count(1)
     assert page.title() == "Project Overview | NetConfig Auditor"
     page.keyboard.press("Tab")
@@ -399,6 +400,24 @@ def test_accessibility_modes(browser):
     print("Touch navigation and forced-colors track/fill contrast verified")
 
 
+def test_section_index(browser):
+    for width in (1440, 390, 320):
+        page = browser.new_page(viewport={"width": width, "height": 900})
+        page.goto(PUBLIC)
+        nav = page.get_by_role("navigation", name="Overview sections")
+        for label, target in (("Audit history", "audit-history"), ("Network topology", "network-topology"),
+                              ("Controlled experiments", "controlled-experiments"), ("Baseline experiment", "baseline-experiment")):
+            link = nav.get_by_role("link", name=label)
+            link.focus()
+            page.keyboard.press("Enter")
+            expect(page.locator("#" + target)).to_be_visible()
+            assert page.url.endswith("#" + target)
+            expect(page.locator("#" + target)).to_be_focused()
+        assert_layout(page, width)
+        page.close()
+    print("Overview section index: all four real destinations and keyboard focus at desktop and mobile widths")
+
+
 def test_scenario_comparison(browser):
     root = Path(__file__).resolve().parents[2]
     source = root / "reports/experiments/three-scenarios/20261215/summary.csv"
@@ -485,5 +504,6 @@ if __name__ == "__main__":
             test_accessibility_modes(browser)
             test_loading_reservation(browser)
             test_scenario_comparison(browser)
+            test_section_index(browser)
         finally:
             browser.close()

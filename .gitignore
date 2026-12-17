@@ -59,3 +59,6 @@ Thumbs.db
 .venv-browser/
 .local-browser-tools/
 .playwright-cli/
+
+# Separately licensed reference, local use only
+/docs/design-references/github/DESIGN.md

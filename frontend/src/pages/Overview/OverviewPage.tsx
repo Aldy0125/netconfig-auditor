@@ -22,7 +22,14 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      <section className="panel audit-overview" tabIndex={-1} aria-labelledby="audit-title" aria-busy={resource.status === 'loading'}>
+      <nav className="section-index" aria-label="Overview sections">
+        <a href="#audit-history">Audit history</a>
+        <a href="#network-topology">Network topology</a>
+        <a href="#controlled-experiments">Controlled experiments</a>
+        <a href="#baseline-experiment">Baseline experiment</a>
+      </nav>
+
+      <section id="audit-history" className="panel audit-overview" tabIndex={-1} aria-labelledby="audit-title" aria-busy={resource.status === 'loading'}>
         <div className="panel-heading">
           <div>
             <h2 id="audit-title">Configuration audit history</h2>
