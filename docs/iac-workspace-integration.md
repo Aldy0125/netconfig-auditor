@@ -11,3 +11,7 @@ The companion automation panel uses the existing `ansible/inventory/three-node.y
 ## Validation & Audit candidate
 
 Earlier combined head ba639aa passed both workflows (50052399897, 50052388849), including 413 Python tests, authenticated inventory and real Ansible plan downloads. Mobile screenshots reviewed; improve command readability at narrow widths. Audit history and detail use existing authenticated same-origin GET endpoints, server filters and pagination. Token held in page memory only for repeated queries, never in storage; lock or exit discards evidence and token. No execution or raw evidence file retrieval. Tests must not upload authenticated audit screenshots. New candidate CI pending.
+
+## Remaining workspace candidate
+
+Backup metadata uses existing authenticated GET with device filter, pagination, lock/clear, failed integrity and empty states. CI-only temporary backup fixtures are produced using the real backup repository; no user backups are imported. Testing links four pinned public reports and identifies missing manual-versus-automated timing. Version Control records the actual private checkout SHA at build/dev-server start and links to GitHub; no remote write or live status claim. All features are read-only or command preparation. Fix audit test's ambiguous status selector. Fresh CI required; deployment explicitly deferred.

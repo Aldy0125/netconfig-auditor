@@ -217,3 +217,26 @@ export async function getPrivateAuditDetail(token: string, device: string, runId
   if (data.device !== device || data.run_id !== runId) throw new InventoryAccessError(502)
   return data
 }
+
+function isBackupList(value: unknown): value is BackupListResponse {
+  return isRecord(value) && isCount(value.total) && isCount(value.offset) && isCount(value.limit) &&
+    value.limit > 0 && Array.isArray(value.items) && value.items.length <= value.limit &&
+    value.items.length <= Math.max(0, value.total - value.offset) && value.items.every((item: unknown) => {
+      if (!isRecord(item) || !isString(item.backup_id) || !isString(item.device)) return false
+      if (item.integrity_status === 'failed') {
+        return ['backup_type', 'created_at', 'file_count', 'total_size_bytes', 'verified_files'].every(key => item[key] === null)
+      }
+      return item.integrity_status === 'verified' &&
+        (item.backup_type === 'filesystem' || item.backup_type === 'filesystem+runtime') &&
+        typeof item.created_at === 'string' && Number.isFinite(Date.parse(item.created_at)) &&
+        isCount(item.file_count) && isCount(item.total_size_bytes) && isCount(item.verified_files) &&
+        item.verified_files === item.file_count
+    })
+}
+export async function getPrivateBackups(token: string, device: string, offset: number, signal: AbortSignal) {
+  const params = new URLSearchParams({ limit: '10', offset: String(offset) })
+  if (device.trim()) params.set('device', device.trim())
+  const data = await getPrivateJson('/api/v1/backups?' + params, token, signal, isBackupList)
+  if (data.limit !== 10 || data.offset !== offset || data.items.some(item => device.trim() && item.device !== device.trim())) throw new InventoryAccessError(502)
+  return data
+}

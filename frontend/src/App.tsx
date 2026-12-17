@@ -14,6 +14,9 @@ import WorkspacePage from './pages/WorkspacePage'
 import InfrastructureInventory from './components/dashboard/InfrastructureInventory'
 import AutomationPlan from './components/dashboard/AutomationPlan'
 import AuditBrowser from './components/dashboard/AuditBrowser'
+import BackupBrowser from './components/dashboard/BackupBrowser'
+import ReleaseEvidence from './components/dashboard/ReleaseEvidence'
+import RevisionPanel from './components/dashboard/RevisionPanel'
 
 const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
 
@@ -70,8 +73,11 @@ export default function App() {
                 icon={DatabaseBackup}
                 available="The backup engine, integrity verification, sandbox restoration and private backup metadata API."
                 artifacts={['ansible/playbooks/collect_frr_backup.yml', 'scripts/config_audit/backup.py', 'scripts/config_audit/restore.py']}
-                pending="Backup browsing and restoration execution are not connected to this interface. Sandbox restoration is not live router restoration."
-              />
+                pending="Backup capture and restoration execution are not connected. Sandbox restoration is not live router restoration."
+                status="Authenticated backup metadata"
+              >
+                <BackupBrowser />
+              </WorkspacePage>
             } />
             <Route path="testing" element={
               <WorkspacePage
@@ -82,7 +88,9 @@ export default function App() {
                 artifacts={['reports/experiments/normal-operation/20261209/report.md', 'reports/experiments/three-scenarios/20261215/report.md']}
                 pending="The controlled three-scenario comparison uses published aggregate evidence. Live test execution and automated result ingestion are not connected."
                 experiment
-              />
+              >
+                <ReleaseEvidence />
+              </WorkspacePage>
             } />
             <Route path="version-control" element={
               <WorkspacePage
@@ -91,8 +99,11 @@ export default function App() {
                 icon={GitBranch}
                 available="Git and GitHub source control for the project."
                 artifacts={['README.md', '.gitignore']}
-                pending="Repository state, commit history and branch information are not exposed by the current API."
-              />
+                pending="Live repository state, private commit history, branch management and push operations are not connected."
+                status="Checkout revision and repository navigation"
+              >
+                <RevisionPanel />
+              </WorkspacePage>
             } />
           </>
         )}

@@ -247,9 +247,13 @@ def test_private(browser):
                 expect(page.get_by_text("Local command preparation")).to_be_visible()
             elif path == "audit":
                 expect(page.get_by_label("Private API token")).to_be_visible()
-                expect(page.get_by_text("Authenticated audit history")).to_be_visible()
-            else:
-                expect(page.get_by_text("Integration coming soon")).to_be_visible()
+                expect(page.get_by_text("Authenticated audit history", exact=True)).to_be_visible()
+            elif path == "backup":
+                expect(page.get_by_label("Private API token")).to_be_visible()
+                expect(page.get_by_text("Authenticated backup metadata", exact=True)).to_be_visible()
+            elif path == "version-control":
+                expect(page.get_by_text("Checkout revision and repository navigation", exact=True)).to_be_visible()
+                expect(page.get_by_test_id("checkout-revision")).to_be_visible()
             for width in (1024, 768, 390, 320):
                 assert_layout(page, width)
             screenshot(page, f"private-{theme}-{path}")
@@ -572,6 +576,72 @@ def test_audit_browser(browser):
     print("Audit browser: actual authenticated history, status filter, detail differences, pagination when available, lock/exit, malformed response, responsive themes; GET only")
 
 
+def test_backup_browser(browser):
+    token = os.environ["NCA_INVENTORY_TEST_TOKEN"]
+    page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light")
+    methods = []
+    page.on("request", lambda r: methods.append(r.method) if "/api/v1/backups" in r.url else None)
+    page.goto(PRIVATE + "/backup")
+    field = page.get_by_label("Private API token")
+    assert not methods
+    field.fill("invalid-test-token")
+    page.get_by_role("button", name="Load backups").click()
+    expect(page.get_by_role("alert")).to_contain_text("Authentication failed")
+    field.fill(token)
+    page.get_by_role("button", name="Load backups").click()
+    response = page.request.get(PRIVATE + "/api/v1/backups?limit=10&offset=0", headers={"Authorization": "Bearer " + token})
+    assert response.ok
+    data = response.json()
+    expect(page.locator(".inventory-toolbar").get_by_role("status")).to_have_text(f"{data['total']} matching backup records")
+    assert {item["integrity_status"] for item in data["items"]} == {"verified", "failed"}, "CI backup fixtures missing"
+    expect(page.locator(".backup-record")).to_have_count(len(data["items"]))
+    for i, item in enumerate(data["items"]):
+        card = page.locator(".backup-record").nth(i)
+        assert item["backup_id"] in card.text_content()
+        expect(card).to_contain_text("Integrity verified" if item["integrity_status"] == "verified" else "Integrity check failed")
+        if item["verified_files"] is not None:
+            expect(card).to_contain_text(f"{item['verified_files']} / {item['file_count']}")
+    page.get_by_label("Device (exact name)").fill("NO-SUCH-CI-DEVICE")
+    page.get_by_role("button", name="Apply device filter").click()
+    expect(page.get_by_text("No backup records match", exact=False)).to_be_visible()
+    page.get_by_label("Device (exact name)").fill("")
+    page.get_by_role("button", name="Apply device filter").click()
+    expect(page.locator(".backup-record")).to_have_count(len(data["items"]))
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert page.evaluate("token => !JSON.stringify(localStorage).includes(token) && !JSON.stringify(sessionStorage).includes(token)", token)
+    page.get_by_role("button", name="Lock backups").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".backup-record")).to_have_count(0)
+    assert methods and all(method == "GET" for method in methods)
+    page.close()
+    print("Backup browser: real API against isolated test fixtures, verified/failed metadata, empty filter, lock, responsive themes; GET only")
+
+
+def test_release_navigation(browser):
+    import subprocess
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(PRIVATE + "/version-control")
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    expect(page.get_by_test_id("checkout-revision")).to_have_text(revision)
+    for label, suffix in (("Repository", ""), ("Main branch commits", "/commits/main/"), ("Branches", "/branches"), ("Pull requests", "/pulls"), ("Workflow runs", "/actions")):
+        expect(page.get_by_role("link", name=label + " (opens in new tab)")).to_have_attribute("href", "https://github.com/Aldy0125/netconfig-auditor" + suffix)
+    page.goto(PRIVATE + "/testing")
+    index = page.get_by_role("region", name="Experiment evidence index")
+    expect(index.get_by_role("link")).to_have_count(4)
+    for link in index.get_by_role("link").all():
+        path = link.get_attribute("href").split("/70962ffa1dc33614d2f2587da5a13eae08d8b31d/")[1]
+        assert (Path(__file__).resolve().parents[2] / path).is_file()
+    expect(index.get_by_text("Outstanding experiment:", exact=True)).to_be_visible()
+    for width in (1440, 390, 320):
+        assert_layout(page, width)
+    page.close()
+    print("Version control: actual checkout SHA and GitHub destinations; testing: four real report paths and explicit missing experiment")
+
+
 def test_section_index(browser):
     for width in (1440, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900})
@@ -680,5 +750,7 @@ if __name__ == "__main__":
             test_authenticated_inventory(browser)
             test_automation_plan(browser)
             test_audit_browser(browser)
+            test_backup_browser(browser)
+            test_release_navigation(browser)
         finally:
             browser.close()
