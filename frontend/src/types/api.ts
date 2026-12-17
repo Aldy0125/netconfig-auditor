@@ -128,3 +128,22 @@ export interface DeclaredInventory {
   items: DeclaredDevice[]
   total: number
 }
+
+export type AuditStatus = AuditHistoryItem['status']
+export interface AuditChange {
+  change_type: 'added' | 'removed' | 'modified'
+  path: string[]
+  command: string
+  line_number: number
+  previous_command: string | null
+}
+
+export interface AuditDetail extends AuditHistoryItem {
+  changes: AuditChange[]
+}
+
+export interface AuditQuery {
+  status: AuditStatus | ''
+  device: string
+  offset: number
+}

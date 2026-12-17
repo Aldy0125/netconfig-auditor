@@ -13,6 +13,7 @@ import OverviewPage from './pages/Overview/OverviewPage'
 import WorkspacePage from './pages/WorkspacePage'
 import InfrastructureInventory from './components/dashboard/InfrastructureInventory'
 import AutomationPlan from './components/dashboard/AutomationPlan'
+import AuditBrowser from './components/dashboard/AuditBrowser'
 
 const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
 
@@ -56,8 +57,11 @@ export default function App() {
                 icon={ScanSearch}
                 available="The public historical summary and authenticated audit history and detail APIs."
                 artifacts={['scripts/config_audit/compare_frr_config.py', 'scripts/config_audit/report_generator.py']}
-                pending="Detailed audit browsing and configuration diff require authenticated private API integration."
-              />
+                pending="Audit browsing is read-only. New audit execution and remediation are not connected."
+                status="Authenticated audit history"
+              >
+                <AuditBrowser />
+              </WorkspacePage>
             } />
             <Route path="backup" element={
               <WorkspacePage

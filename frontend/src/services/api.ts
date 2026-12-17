@@ -4,6 +4,9 @@ import type {
   DashboardSummary,
   DeviceListResponse,
   DeclaredInventory,
+  AuditDetail,
+  AuditHistoryItem,
+  AuditQuery,
 } from '../types/api'
 import { isPublicExperiment, isPublicSummary } from './publicResponse'
 
@@ -134,7 +137,7 @@ function isDeclaredInventory(value: unknown): value is DeclaredInventory {
 }
 
 // Private local workspace only; never send a bearer credential to a configured external origin.
-export async function getDeclaredInventory(token: string, signal: AbortSignal): Promise<DeclaredInventory> {
+async function getPrivateJson<T>(path: string, token: string, signal: AbortSignal, validate: (value: unknown) => value is T): Promise<T> {
   if (import.meta.env.VITE_APP_MODE !== 'private') throw new InventoryAccessError(403)
   if (window.location.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
     throw new InventoryAccessError(403)
@@ -145,7 +148,7 @@ export async function getDeclaredInventory(token: string, signal: AbortSignal): 
   if (signal.aborted) abort()
   const timeout = window.setTimeout(abort, 10_000)
   try {
-    const response = await fetch('/api/v1/devices', {
+    const response = await fetch(path, {
       method: 'GET',
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       signal: controller.signal,
@@ -155,10 +158,62 @@ export async function getDeclaredInventory(token: string, signal: AbortSignal): 
     })
     if (!response.ok) throw new InventoryAccessError(response.status)
     const data: unknown = await response.json()
-    if (!isDeclaredInventory(data)) throw new InventoryAccessError(502)
+    if (!validate(data)) throw new InventoryAccessError(502)
     return data
   } finally {
     window.clearTimeout(timeout)
     signal.removeEventListener('abort', abort)
   }
+}
+
+export function getDeclaredInventory(token: string, signal: AbortSignal) {
+  return getPrivateJson('/api/v1/devices', token, signal, isDeclaredInventory)
+}
+
+const auditCounts = ['desired_entries', 'actual_entries', 'exact_matches', 'total_changes', 'added', 'removed', 'modified'] as const
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+function isAuditItem(value: unknown): value is AuditHistoryItem {
+  if (!isRecord(value)) return false
+  return ['report_path', 'schema_version', 'run_id', 'device', 'generated_at', 'evidence_source', 'desired_sha256', 'actual_sha256'].every(k => isString(value[k])) &&
+    typeof value.generated_at === 'string' && Number.isFinite(Date.parse(value.generated_at)) &&
+    ['compliant', 'drift', 'invalid'].includes(String(value.status)) &&
+    typeof value.compliance_score_percent === 'number' && Number.isFinite(value.compliance_score_percent) &&
+    value.compliance_score_percent >= 0 && value.compliance_score_percent <= 100 &&
+    auditCounts.every(k => isCount(value[k])) &&
+    isOptionalString(value.evidence_raw_sha256) &&
+    (value.evidence_size_bytes === null || isCount(value.evidence_size_bytes))
+}
+function isAuditList(value: unknown): value is AuditListResponse {
+  return isRecord(value) && isCount(value.total) && isCount(value.offset) && isCount(value.limit) &&
+    value.limit > 0 && Array.isArray(value.items) && value.items.length <= value.limit &&
+    value.items.length <= Math.max(0, value.total - value.offset) && value.items.every(isAuditItem)
+}
+function isAuditDetail(value: unknown): value is AuditDetail {
+  return isAuditItem(value) && isRecord(value) && Array.isArray(value.changes) &&
+    value.changes.every((change: unknown) => isRecord(change) &&
+      ['added', 'removed', 'modified'].includes(String(change.change_type)) &&
+      Array.isArray(change.path) && change.path.every((part: unknown) => typeof part === 'string') &&
+      typeof change.command === 'string' && isCount(change.line_number) &&
+      (change.previous_command === null || typeof change.previous_command === 'string'))
+}
+
+export async function getPrivateAuditHistory(token: string, query: AuditQuery, signal: AbortSignal) {
+  const params = new URLSearchParams({ limit: '10', offset: String(query.offset) })
+  if (query.status) params.set('status', query.status)
+  if (query.device.trim()) params.set('device', query.device.trim())
+  const result = await getPrivateJson('/api/v1/audits?' + params, token, signal, isAuditList)
+  if (result.limit !== 10 || result.offset !== query.offset ||
+      result.items.some(item => (query.status && item.status !== query.status) || (query.device.trim() && item.device !== query.device.trim()))) {
+    throw new InventoryAccessError(502)
+  }
+  return result
+}
+export async function getPrivateAuditDetail(token: string, device: string, runId: string, signal: AbortSignal) {
+  // Identifiers are individual path segments, never arbitrary URLs or dot segments.
+  if (['.', '..'].includes(device) || ['.', '..'].includes(runId) || /[/\\]/.test(device + runId)) throw new InventoryAccessError(422)
+  const data = await getPrivateJson('/api/v1/audits/' + encodeURIComponent(device) + '/' + encodeURIComponent(runId), token, signal, isAuditDetail)
+  if (data.device !== device || data.run_id !== runId) throw new InventoryAccessError(502)
+  return data
 }

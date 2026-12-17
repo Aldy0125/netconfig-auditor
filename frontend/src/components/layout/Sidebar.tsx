@@ -33,7 +33,7 @@ const groups: { label: string; items: Destination[] }[] = [
   {
     label: 'Verify & recover',
     items: [
-      { label: 'Validation & Audit', path: '/audit', icon: ScanSearch, comingSoon: true },
+      { label: 'Validation & Audit', path: '/audit', icon: ScanSearch },
       { label: 'Backup & Restoration', path: '/backup', icon: DatabaseBackup, comingSoon: true },
       { label: 'Automated Testing', path: '/testing', icon: FlaskConical },
     ],

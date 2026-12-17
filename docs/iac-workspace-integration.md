@@ -7,3 +7,7 @@ No router writes, new endpoints, authentication changes or deployment. CI uses a
 ## Configuration Automation preparation
 
 The companion automation panel uses the existing `ansible/inventory/three-node.yml` and `ansible/playbooks/configure_three_node.yml`. The allowlist is list-hosts, audit check mode and apply preview check mode, as documented in `ansible/README.md`. It generates downloadable plain-text plans; no dynamic shell arguments, API calls, execution controls or claim of job completion. Actual execution and evidence ingestion require separate authenticated, scoped integration. Tests exercise actual downloads and no API calls. The first inventory build failed TS1294 (parameter property with erasableSyntaxOnly); corrected in be676bb. New combined candidate verification is pending.
+
+## Validation & Audit candidate
+
+Earlier combined head ba639aa passed both workflows (50052399897, 50052388849), including 413 Python tests, authenticated inventory and real Ansible plan downloads. Mobile screenshots reviewed; improve command readability at narrow widths. Audit history and detail use existing authenticated same-origin GET endpoints, server filters and pagination. Token held in page memory only for repeated queries, never in storage; lock or exit discards evidence and token. No execution or raw evidence file retrieval. Tests must not upload authenticated audit screenshots. New candidate CI pending.

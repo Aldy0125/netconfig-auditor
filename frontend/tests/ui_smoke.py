@@ -245,6 +245,9 @@ def test_private(browser):
             elif path == "automation":
                 expect(page.get_by_label("Operation", exact=True)).to_be_visible()
                 expect(page.get_by_text("Local command preparation")).to_be_visible()
+            elif path == "audit":
+                expect(page.get_by_label("Private API token")).to_be_visible()
+                expect(page.get_by_text("Authenticated audit history")).to_be_visible()
             else:
                 expect(page.get_by_text("Integration coming soon")).to_be_visible()
             for width in (1024, 768, 390, 320):
@@ -495,6 +498,79 @@ def test_automation_plan(browser):
     print("Automation plan: three allowlisted read-only command options, actual text downloads, no API requests, responsive themes")
 
 
+def test_audit_browser(browser):
+    token = os.environ["NCA_INVENTORY_TEST_TOKEN"]
+    page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light")
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if "/api/v1/audits" in r.url else None)
+    page.goto(PRIVATE + "/audit")
+    field = page.get_by_label("Private API token")
+    assert not requests
+    field.fill("invalid-test-token")
+    page.get_by_role("button", name="Load audit history").click()
+    expect(page.get_by_role("alert")).to_contain_text("Authentication failed")
+    field.fill(token)
+    page.get_by_role("button", name="Load audit history").click()
+    headers = {"Authorization": "Bearer " + token}
+    response = page.request.get(PRIVATE + "/api/v1/audits?limit=10&offset=0", headers=headers)
+    assert response.ok
+    data = response.json()
+    expect(page.locator(".inventory-toolbar").get_by_role("status")).to_have_text(f"{data['total']} matching audit runs")
+    expect(page.locator(".audit-record")).to_have_count(len(data["items"]))
+    assert data["items"], "CI needs recorded audit evidence"
+    for index, item in enumerate(data["items"]):
+        card = page.locator(".audit-record").nth(index)
+        expect(card).to_contain_text(item["device"])
+        expect(card).to_contain_text(item["run_id"])
+        expect(card).to_contain_text(f"{item['compliance_score_percent']:.2f}%")
+    if data["total"] > 10:
+        page.get_by_role("button", name="Next page").click()
+        next_data = page.request.get(PRIVATE + "/api/v1/audits?limit=10&offset=10", headers=headers).json()
+        expect(page.locator(".audit-record")).to_have_count(len(next_data["items"]))
+        expect(page.locator(".audit-pagination")).to_contain_text("11–")
+        page.get_by_role("button", name="Previous page").click()
+        expect(page.locator(".audit-record")).to_have_count(len(data["items"]))
+    page.get_by_label("Audit status").select_option("drift")
+    page.get_by_role("button", name="Apply filters").click()
+    filtered = page.request.get(PRIVATE + "/api/v1/audits?limit=10&offset=0&status=drift", headers=headers).json()
+    expect(page.locator(".inventory-toolbar").get_by_role("status")).to_have_text(f"{filtered['total']} matching audit runs")
+    assert filtered["items"], "CI needs a recorded drift report"
+    item = filtered["items"][0]
+    page.locator(".audit-record").first.get_by_role("button").click()
+    expect(page.get_by_role("heading", name="Recorded configuration differences")).to_be_visible()
+    from urllib.parse import quote
+    detail = page.request.get(PRIVATE + "/api/v1/audits/" + quote(item["device"], safe="") + "/" + quote(item["run_id"], safe=""), headers=headers).json()
+    expect(page.locator(".audit-change")).to_have_count(len(detail["changes"]))
+    # Never upload authenticated audit screenshots or print command values.
+    for index, change in enumerate(detail["changes"]):
+        expect(page.locator(".audit-change").nth(index).locator("pre").last).to_have_text(change["command"])
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert page.evaluate("token => !JSON.stringify(localStorage).includes(token) && !JSON.stringify(sessionStorage).includes(token)", token)
+    page.get_by_role("button", name="Lock audit history").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".audit-record")).to_have_count(0)
+    expect(page.locator(".audit-change")).to_have_count(0)
+    page.route("**/api/v1/audits?*", lambda route: route.fulfill(status=200, content_type="application/json", body="{}"))
+    field.fill(token)
+    page.get_by_role("button", name="Load audit history").click()
+    expect(page.get_by_role("alert")).to_contain_text("Audit evidence unavailable")
+    page.unroute("**/api/v1/audits?*")
+    field.fill(token)
+    page.get_by_role("button", name="Load audit history").click()
+    expect(page.locator(".audit-record").first).to_be_visible()
+    page.get_by_role("link", name="Return to Overview").click()
+    page.get_by_role("button", name="Open navigation menu").click()
+    page.get_by_role("dialog").get_by_role("link", name="Validation & Audit").click()
+    expect(field).to_be_visible()
+    assert requests and all(method == "GET" for method in requests)
+    page.close()
+    print("Audit browser: actual authenticated history, status filter, detail differences, pagination when available, lock/exit, malformed response, responsive themes; GET only")
+
+
 def test_section_index(browser):
     for width in (1440, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900})
@@ -602,5 +678,6 @@ if __name__ == "__main__":
             test_section_index(browser)
             test_authenticated_inventory(browser)
             test_automation_plan(browser)
+            test_audit_browser(browser)
         finally:
             browser.close()
