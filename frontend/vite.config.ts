@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
+  cacheDir: process.env.VITE_APP_MODE === 'private' ? 'node_modules/.vite-private' : 'node_modules/.vite-public',
   plugins: [
     react(),
     tailwindcss(),

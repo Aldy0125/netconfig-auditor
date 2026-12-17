@@ -41,7 +41,9 @@ jobs:
         run: |
           set -euo pipefail
           python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 > /tmp/nca-api.log 2>&1 &
+          trap 'for log in /tmp/nca-{api,public,private,empty}.log; do if [ -f "$log" ]; then echo "=== $log ==="; tail -n 40 "$log"; fi; done' ERR
           (cd frontend && VITE_APP_MODE=public npm run dev -- --port 5173) > /tmp/nca-public.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ > /dev/null
           (cd frontend && VITE_APP_MODE=private npm run dev -- --port 5174) > /tmp/nca-private.log 2>&1 &
           mkdir -p /tmp/nca-empty-reports
           python -c 'from backend.app.main import app; import uvicorn; app.state.reports_root="/tmp/nca-empty-reports"; uvicorn.run(app,host="127.0.0.1",port=8001)' > /tmp/nca-empty.log 2>&1 &
