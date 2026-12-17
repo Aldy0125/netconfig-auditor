@@ -14,7 +14,7 @@ export default function AutomationPlan() {
 
   function downloadPlan() {
     const content = [
-      'NetConfig Auditor — local Ansible preparation',
+      'NetConfig Auditor: local Ansible preparation',
       'Prepared command only; not executed.',
       'Target: nca-three-node lab, R1 / R2 / R3.',
       'Run from the repository root on the authorized Linux/WSL Docker host.',
