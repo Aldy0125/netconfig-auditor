@@ -13,7 +13,7 @@ export default function NetworkTopology({ devices }: { devices: DeviceListRespon
   const deviceMap = new Map((devices?.items ?? []).map(device => [device.name, device]))
 
   return (
-    <section className="panel topology-panel" aria-labelledby="topology-title">
+    <section id="network-topology" tabIndex={-1} className="panel topology-panel" aria-labelledby="topology-title">
       <div className="panel-heading">
         <div>
           <h2 id="topology-title">Declared network topology</h2>

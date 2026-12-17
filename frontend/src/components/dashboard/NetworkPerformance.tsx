@@ -67,7 +67,7 @@ function MetricComparison({
 
 export default function NetworkPerformance({ data, loading, error, onRetry }: Props) {
   return (
-    <section className="panel performance-panel" tabIndex={-1} aria-labelledby="performance-title" aria-busy={loading}>
+    <section id="baseline-experiment" className="panel performance-panel" tabIndex={-1} aria-labelledby="performance-title" aria-busy={loading}>
       <div className="panel-heading">
         <div>
           <h2 id="performance-title">Network performance evidence</h2>
