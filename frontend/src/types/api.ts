@@ -112,3 +112,19 @@ export interface PublicExperimentResponse {
     }
   }
 }
+
+export interface DeclaredDevice {
+  name: string
+  device_type: string
+  management_ip: string
+  router_id: string | null
+  connection_status: 'unknown'
+  data_source: 'declared_manifest'
+  interfaces: { name: string; ipv4_address: string | null }[]
+  ospf: { enabled: boolean; networks: { prefix: string; area: string }[] }
+}
+
+export interface DeclaredInventory {
+  items: DeclaredDevice[]
+  total: number
+}

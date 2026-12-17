@@ -1,7 +1,7 @@
 name: Dashboard verification
 on:
   push:
-    branches: [main, feat/dashboard-antislop-integration, feat/design-system-v2]
+    branches: [main, feat/dashboard-antislop-integration, feat/design-system-v2, feat/iac-workspace-inventory]
   pull_request:
     branches: [main]
 permissions:
@@ -40,6 +40,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export NETCONFIG_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          export NCA_INVENTORY_TEST_TOKEN="$NETCONFIG_API_TOKEN"
           python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 > /tmp/nca-api.log 2>&1 &
           trap 'for log in /tmp/nca-{api,public,private,empty}.log; do if [ -f "$log" ]; then echo "=== $log ==="; tail -n 40 "$log"; fi; done' ERR
           (cd frontend && VITE_APP_MODE=public npm run dev -- --port 5173) > /tmp/nca-public.log 2>&1 &

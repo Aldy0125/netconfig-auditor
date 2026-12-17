@@ -26,7 +26,7 @@ const groups: { label: string; items: Destination[] }[] = [
   {
     label: 'Plan & change',
     items: [
-      { label: 'Infrastructure as Code', path: '/infrastructure', icon: Blocks, comingSoon: true },
+      { label: 'Infrastructure as Code', path: '/infrastructure', icon: Blocks },
       { label: 'Configuration Automation', path: '/automation', icon: Workflow, comingSoon: true },
     ],
   },

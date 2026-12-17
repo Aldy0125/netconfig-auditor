@@ -239,6 +239,9 @@ def test_private(browser):
             if path == "testing":
                 expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
                 expect(page.locator("main section").first).to_have_class("panel scenario-panel")
+            elif path == "infrastructure":
+                expect(page.get_by_label("Private API token")).to_be_visible()
+                expect(page.get_by_text("Authenticated read-only inventory")).to_be_visible()
             else:
                 expect(page.get_by_text("Integration coming soon")).to_be_visible()
             for width in (1024, 768, 390, 320):
@@ -400,6 +403,66 @@ def test_accessibility_modes(browser):
     print("Touch navigation and forced-colors track/fill contrast verified")
 
 
+def test_authenticated_inventory(browser):
+    token = os.getenv("NCA_INVENTORY_TEST_TOKEN")
+    if not token:
+        raise AssertionError("NCA_INVENTORY_TEST_TOKEN must be supplied for isolated authentication tests")
+    page = browser.new_page(viewport={"width": 390, "height": 900})
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if "/api/v1/devices" in r.url else None)
+    page.goto(PRIVATE + "/infrastructure")
+    field = page.get_by_label("Private API token")
+    expect(field).to_be_visible()
+    assert not requests
+    field.fill("invalid-test-token")
+    page.get_by_role("button", name="Load inventory").click()
+    expect(page.get_by_role("alert")).to_contain_text("Authentication failed")
+    expect(field).to_have_value("")
+    field.fill(token)
+    page.get_by_role("button", name="Load inventory").click()
+    data = page.request.get(PRIVATE + "/api/v1/devices", headers={"Authorization": "Bearer " + token})
+    assert data.ok
+    inventory = data.json()
+    expect(page.get_by_role("status")).to_have_text(f"{inventory['total']} declared devices")
+    for device in inventory["items"]:
+        page.get_by_label("Select device").select_option(device["name"])
+        metadata = page.locator(".inventory-metadata")
+        expect(metadata).to_contain_text(device["management_ip"])
+        expect(metadata).to_contain_text(device["router_id"] or "Not declared")
+        expect(metadata).to_contain_text("Unknown (not measured)")
+        for iface in device["interfaces"]:
+            expect(page.locator(".inventory-rows").first).to_contain_text(iface["name"])
+            expect(page.locator(".inventory-rows").first).to_contain_text(iface["ipv4_address"] or "Not declared")
+        for network in device["ospf"]["networks"]:
+            expect(page.locator(".inventory-rows").last).to_contain_text(network["prefix"])
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        screenshot(page, "inventory-" + theme)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert page.evaluate("token => !JSON.stringify(localStorage).includes(token) && !JSON.stringify(sessionStorage).includes(token)", token)
+    page.get_by_role("button", name="Clear inventory").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".inventory-metadata")).to_have_count(0)
+    page.route("**/api/v1/devices", lambda route: route.fulfill(status=200, content_type="application/json", body="{}"))
+    field.fill(token)
+    page.get_by_role("button", name="Load inventory").click()
+    expect(page.get_by_role("alert")).to_contain_text("Inventory unavailable")
+    page.unroute("**/api/v1/devices")
+    field.fill(token)
+    page.get_by_role("button", name="Load inventory").click()
+    expect(page.get_by_label("Select device")).to_be_visible()
+    page.get_by_role("link", name="Return to Overview").click()
+    page.get_by_role("button", name="Open navigation menu").click()
+    page.get_by_role("dialog").get_by_role("link", name="Infrastructure as Code").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".inventory-metadata")).to_have_count(0)
+    assert requests and all(method == "GET" for method in requests), requests
+    page.close()
+    print("Private inventory: real API authentication, manifest detail, invalid response, clear/navigation, two themes and four widths; GET only")
+
+
 def test_section_index(browser):
     for width in (1440, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900})
@@ -505,5 +568,6 @@ if __name__ == "__main__":
             test_loading_reservation(browser)
             test_scenario_comparison(browser)
             test_section_index(browser)
+            test_authenticated_inventory(browser)
         finally:
             browser.close()

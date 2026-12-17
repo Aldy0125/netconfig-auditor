@@ -576,3 +576,21 @@ svg { flex-shrink: 0; }
 .overview-page > section[id] { scroll-margin-top:16px; }
 @media(max-width:580px) { .section-index { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 8px; } .workspace-details > div { grid-template-columns:1fr; gap:4px; } }
 @media(max-width:360px) { .section-index { grid-template-columns:1fr; } }
+
+.inventory-access { display:grid; gap:8px; max-width:44rem; }
+.inventory-access label,.inventory-selector label { font-weight:600; font-size:.875rem; }
+.inventory-access-controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.inventory-access input,.inventory-selector select { color:var(--text); background:var(--surface); border:1px solid var(--control-border); border-radius:var(--radius-control); min-height:44px; padding:8px 12px; max-width:100%; }
+.inventory-access input { flex:1 1 15rem; min-width:0; width:100%; }
+.inventory-error { color:var(--invalid); font-weight:600; overflow-wrap:anywhere; }
+.inventory-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+.inventory-selector { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.inventory-metadata { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; padding:16px 0; border-block:1px solid var(--line); }
+.inventory-metadata dt { color:var(--muted); font-size:.8125rem; }
+.inventory-metadata dd { overflow-wrap:anywhere; margin-top:4px; font-weight:600; }
+.inventory-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; padding:20px 0; }
+.inventory-rows { margin-top:12px; }
+.inventory-rows > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; border-bottom:1px solid var(--line); padding:8px 0; font-size:.875rem; overflow-wrap:anywhere; }
+.inventory-rows > div:first-child { border-top:1px solid var(--line); }
+@media (max-width:767px) { .inventory-details { grid-template-columns:1fr; gap:16px; } }
+@media (max-width:360px) { .inventory-metadata { grid-template-columns:1fr; } .inventory-access-controls .secondary-button { width:100%; } }

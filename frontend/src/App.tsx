@@ -11,6 +11,7 @@ import {
 import MainLayout from './layouts/MainLayout'
 import OverviewPage from './pages/Overview/OverviewPage'
 import WorkspacePage from './pages/WorkspacePage'
+import InfrastructureInventory from './components/dashboard/InfrastructureInventory'
 
 const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
 
@@ -28,8 +29,11 @@ export default function App() {
                 icon={Blocks}
                 available="The Containerlab topology, configuration templates and private device inventory API."
                 artifacts={['topology/three-node/nca-three-node.clab.yml', 'configs/desired/three-node/']}
-                pending="Device inventory display, topology editing and template management require private API integration."
-              />
+                pending="Topology editing, template management and configuration execution are not connected. Inventory is read-only and requires authentication."
+                status="Authenticated read-only inventory"
+              >
+                <InfrastructureInventory />
+              </WorkspacePage>
             } />
             <Route path="automation" element={
               <WorkspacePage
