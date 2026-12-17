@@ -543,7 +543,8 @@ def test_audit_browser(browser):
     expect(page.locator(".audit-change")).to_have_count(len(detail["changes"]))
     # Never upload authenticated audit screenshots or print command values.
     for index, change in enumerate(detail["changes"]):
-        expect(page.locator(".audit-change").nth(index).locator("pre").last).to_have_text(change["command"])
+        actual = page.locator(".audit-change").nth(index).locator("pre").last.text_content()
+        assert actual == change["command"], "Recorded command differs from authenticated response"
     for theme in ("light", "dark"):
         for width in (1440, 768, 390, 320):
             assert_layout(page, width)

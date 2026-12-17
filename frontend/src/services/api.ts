@@ -178,7 +178,7 @@ function isAuditItem(value: unknown): value is AuditHistoryItem {
   if (!isRecord(value)) return false
   return ['report_path', 'schema_version', 'run_id', 'device', 'generated_at', 'evidence_source', 'desired_sha256', 'actual_sha256'].every(k => isString(value[k])) &&
     typeof value.generated_at === 'string' && Number.isFinite(Date.parse(value.generated_at)) &&
-    ['compliant', 'drift', 'invalid'].includes(String(value.status)) &&
+    typeof value.status === 'string' && ['compliant', 'drift', 'invalid'].includes(value.status) &&
     typeof value.compliance_score_percent === 'number' && Number.isFinite(value.compliance_score_percent) &&
     value.compliance_score_percent >= 0 && value.compliance_score_percent <= 100 &&
     auditCounts.every(k => isCount(value[k])) &&
@@ -193,7 +193,7 @@ function isAuditList(value: unknown): value is AuditListResponse {
 function isAuditDetail(value: unknown): value is AuditDetail {
   return isAuditItem(value) && isRecord(value) && Array.isArray(value.changes) &&
     value.changes.every((change: unknown) => isRecord(change) &&
-      ['added', 'removed', 'modified'].includes(String(change.change_type)) &&
+      typeof change.change_type === 'string' && ['added', 'removed', 'modified'].includes(change.change_type) &&
       Array.isArray(change.path) && change.path.every((part: unknown) => typeof part === 'string') &&
       typeof change.command === 'string' && isCount(change.line_number) &&
       (change.previous_command === null || typeof change.previous_command === 'string'))

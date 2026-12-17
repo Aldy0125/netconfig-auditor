@@ -21,6 +21,8 @@ export default function AuditBrowser() {
   const [view, setView] = useState<View>({ kind: 'locked' })
   const [detail, setDetail] = useState<Detail>({ kind: 'idle' })
   const [query, setQuery] = useState<AuditQuery>(initialQuery)
+  const [appliedQuery, setAppliedQuery] = useState<AuditQuery>(initialQuery)
+  const detailPanel = useRef<HTMLElement>(null)
   const credential = useRef('')
   const field = useRef<HTMLInputElement>(null)
   const request = useRef<AbortController | null>(null)
@@ -29,6 +31,10 @@ export default function AuditBrowser() {
     request.current?.abort()
     credential.current = ''
   }, [])
+
+  useEffect(() => {
+    if (detail.kind === 'loading') detailPanel.current?.focus()
+  }, [detail.kind])
 
   function begin() {
     request.current?.abort()
@@ -43,11 +49,13 @@ export default function AuditBrowser() {
     setView({ kind: 'locked' })
     setDetail({ kind: 'idle' })
     setQuery(initialQuery)
+    setAppliedQuery(initialQuery)
   }
 
   async function load(next: AuditQuery) {
     const controller = begin()
     setQuery(next)
+    setAppliedQuery(next)
     setDetail({ kind: 'idle' })
     setView({ kind: 'loading' })
     try {
@@ -120,10 +128,10 @@ export default function AuditBrowser() {
           ) : <p className="muted" role="status">No audit runs match the applied filters.</p>}
           <div className="audit-pagination">
             <span className="muted">{view.data.items.length ? view.data.offset + 1 : 0}–{view.data.offset + view.data.items.length} of {view.data.total}</span>
-            {view.data.offset > 0 && <button type="button" className="secondary-button" onClick={() => void load({ ...query, offset: Math.max(0, view.data.offset - 10) })}>Previous page</button>}
-            {view.data.offset + view.data.items.length < view.data.total && <button type="button" className="secondary-button" onClick={() => void load({ ...query, offset: view.data.offset + 10 })}>Next page</button>}
+            {view.data.offset > 0 && <button type="button" className="secondary-button" onClick={() => void load({ ...appliedQuery, offset: Math.max(0, view.data.offset - 10) })}>Previous page</button>}
+            {view.data.offset + view.data.items.length < view.data.total && <button type="button" className="secondary-button" onClick={() => void load({ ...appliedQuery, offset: view.data.offset + 10 })}>Next page</button>}
           </div>
-          {detail.kind !== 'idle' && <section className="audit-detail" aria-labelledby="audit-detail-title">
+          {detail.kind !== 'idle' && <section ref={detailPanel} tabIndex={-1} className="audit-detail" aria-labelledby="audit-detail-title">
             <div className="inventory-toolbar"><h3 id="audit-detail-title">Audit detail</h3><button className="secondary-button" type="button" onClick={() => { request.current?.abort(); setDetail({ kind: 'idle' }) }}>Close detail</button></div>
             {detail.kind === 'loading' ? <p role="status">Loading audit detail…</p> : detail.kind === 'error' ? <p role="alert" className="inventory-error">{detail.message}</p> : detail.kind === 'ready' && <>
               <p className="mono-text">{detail.data.device} · {detail.data.run_id}</p>
