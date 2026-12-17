@@ -37,3 +37,20 @@ This stage verifies repository structure and instruction routing only. It does n
 ## Integration
 
 Integrated onto main on 16 December 2026 without importing the frontend redesign. DESIGN.md describes the future target. Audit totals count unique device/run identities. Browser tools are installed separately from the application. See playwright-setup.md.
+
+## Project engineering skills (17 December 2026)
+
+These eight project-authored skills extend the existing twelve skill directories. They are instructions, not installed runtime tools or new permissions.
+
+| Skill | Scope |
+| --- | --- |
+| [network-engineer](../.agents/skills/network-engineer/SKILL.md) | Diagnose and validate FRR, OSPF, addressing, routing, connectivity and network experiments. |
+| [iac-specialist](../.agents/skills/iac-specialist/SKILL.md) | Review and implement reproducible Ansible, Containerlab, Docker and desired-state infrastructure workflows. |
+| [github-manager](../.agents/skills/github-manager/SKILL.md) | Inspect repository state, prepare meaningful commits, review diffs and safely publish authorized changes. |
+| [readme-auditor](../.agents/skills/readme-auditor/SKILL.md) | Audit README claims, setup instructions, project status, evidence and roadmap against current repository state. |
+| [security-auditor](../.agents/skills/security-auditor/SKILL.md) | Review authorized project code and configuration for security, privacy and trust-boundary issues. |
+| [backend-engineer](../.agents/skills/backend-engineer/SKILL.md) | Implement and review FastAPI, Python, API contracts, audit history and backend tests. |
+| [academic-researcher](../.agents/skills/academic-researcher/SKILL.md) | Prepare evidence-based academic engineering reports, experiment analysis and technical references. |
+| [skill-auditor](../.agents/skills/skill-auditor/SKILL.md) | Evaluate, design and maintain project agent skills and routing when skill gaps or conflicts are identified. |
+
+Static structure and routing are checked during installation; agent runtime evaluation remains separate.

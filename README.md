@@ -975,6 +975,8 @@ Test results should be rerun after subsequent source changes. The counts above a
 
 ## Agent Skills and Browser Tooling
 
+Eight additional project-authored engineering skills cover networking, IaC, GitHub workflows, README auditing, security, backend engineering, academic research and skill maintenance. See the [skill inventory](docs/agent-skills.md) for scope and boundaries. These instructions do not install tools or grant permissions.
+
 The main branch includes [agent instructions](AGENTS.md), [skill routing and inventory](docs/agent-skills.md), and a [design specification](DESIGN.md). Skills cover Anti-Slop quality checks, React best practices, frontend development, network dashboard semantics and Playwright browser workflows. The design specification describes the future UI target; the redesign is not merged into main.
 
 The [browser setup guide](docs/playwright-setup.md) documents isolated tooling. On 17 December 2026, Windows checks verified Python Playwright 1.66.0 with Chromium and CLI 0.1.26 with a headless Edge session. These are tooling readiness checks, not application regression or end-to-end dashboard tests.

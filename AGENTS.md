@@ -72,3 +72,16 @@ For UI, copy, accessibility, responsive layout, code-comment cleanup, or pixel/r
 
 Follow the core's mode resolution and delivery requirements exactly. Do not load Anti-Slop for backend, data, infrastructure, or test-only tasks unless the task also touches one of the covered surfaces. React Best Practices and Playwright are separate engineering skills and may be used for code/test-only work without activating Anti-Slop.
 <!-- antislop:end -->
+
+## Additional project engineering skills
+
+Select only the skills relevant to the task. All project security and evidence rules above remain mandatory.
+
+- Diagnose and validate FRR, OSPF, addressing, routing, connectivity and network experiments. Read `.agents/skills/network-engineer/SKILL.md`.
+- Review and implement reproducible Ansible, Containerlab, Docker and desired-state infrastructure workflows. Read `.agents/skills/iac-specialist/SKILL.md`.
+- Inspect repository state, prepare meaningful commits, review diffs and safely publish authorized changes. Read `.agents/skills/github-manager/SKILL.md`.
+- Audit README claims, setup instructions, project status, evidence and roadmap against current repository state. Read `.agents/skills/readme-auditor/SKILL.md`.
+- Review authorized project code and configuration for security, privacy and trust-boundary issues. Read `.agents/skills/security-auditor/SKILL.md`.
+- Implement and review FastAPI, Python, API contracts, audit history and backend tests. Read `.agents/skills/backend-engineer/SKILL.md`.
+- Prepare evidence-based academic engineering reports, experiment analysis and technical references. Read `.agents/skills/academic-researcher/SKILL.md`.
+- Evaluate, design and maintain project agent skills and routing when skill gaps or conflicts are identified. Read `.agents/skills/skill-auditor/SKILL.md`.
