@@ -55,6 +55,14 @@ app.add_middleware(
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+@app.middleware("http")
+async def prevent_private_response_storage(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/api/v1" or request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def require_api_token(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(
@@ -73,8 +81,8 @@ def require_api_token(
         credentials is None
         or credentials.scheme.lower() != "bearer"
         or not secrets.compare_digest(
-            credentials.credentials,
-            expected_token,
+            credentials.credentials.encode("utf-8"),
+            expected_token.encode("utf-8"),
         )
     ):
         raise HTTPException(

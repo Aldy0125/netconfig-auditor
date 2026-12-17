@@ -26,21 +26,21 @@ const groups: { label: string; items: Destination[] }[] = [
   {
     label: 'Plan & change',
     items: [
-      { label: 'Infrastructure as Code', path: '/infrastructure', icon: Blocks, comingSoon: true },
-      { label: 'Configuration Automation', path: '/automation', icon: Workflow, comingSoon: true },
+      { label: 'Infrastructure as Code', path: '/infrastructure', icon: Blocks },
+      { label: 'Configuration Automation', path: '/automation', icon: Workflow },
     ],
   },
   {
     label: 'Verify & recover',
     items: [
-      { label: 'Validation & Audit', path: '/audit', icon: ScanSearch, comingSoon: true },
-      { label: 'Backup & Restoration', path: '/backup', icon: DatabaseBackup, comingSoon: true },
+      { label: 'Validation & Audit', path: '/audit', icon: ScanSearch },
+      { label: 'Backup & Restoration', path: '/backup', icon: DatabaseBackup },
       { label: 'Automated Testing', path: '/testing', icon: FlaskConical },
     ],
   },
   {
     label: 'Trace changes',
-    items: [{ label: 'Version Control', path: '/version-control', icon: GitBranch, comingSoon: true }],
+    items: [{ label: 'Version Control', path: '/version-control', icon: GitBranch }],
   },
 ]
 

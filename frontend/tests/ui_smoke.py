@@ -239,8 +239,21 @@ def test_private(browser):
             if path == "testing":
                 expect(page.get_by_role("heading", name="Mean TCP throughput (Mbps)")).to_be_visible()
                 expect(page.locator("main section").first).to_have_class("panel scenario-panel")
-            else:
-                expect(page.get_by_text("Integration coming soon")).to_be_visible()
+            elif path == "infrastructure":
+                expect(page.get_by_label("Private API token")).to_be_visible()
+                expect(page.get_by_text("Authenticated read-only inventory")).to_be_visible()
+            elif path == "automation":
+                expect(page.get_by_label("Operation", exact=True)).to_be_visible()
+                expect(page.get_by_text("Local command preparation")).to_be_visible()
+            elif path == "audit":
+                expect(page.get_by_label("Private API token")).to_be_visible()
+                expect(page.get_by_text("Authenticated audit history", exact=True)).to_be_visible()
+            elif path == "backup":
+                expect(page.get_by_label("Private API token")).to_be_visible()
+                expect(page.get_by_text("Authenticated backup metadata", exact=True)).to_be_visible()
+            elif path == "version-control":
+                expect(page.get_by_text("Checkout revision and repository navigation", exact=True)).to_be_visible()
+                expect(page.get_by_test_id("checkout-revision")).to_be_visible()
             for width in (1024, 768, 390, 320):
                 assert_layout(page, width)
             screenshot(page, f"private-{theme}-{path}")
@@ -400,6 +413,235 @@ def test_accessibility_modes(browser):
     print("Touch navigation and forced-colors track/fill contrast verified")
 
 
+def test_authenticated_inventory(browser):
+    token = os.getenv("NCA_INVENTORY_TEST_TOKEN")
+    if not token:
+        raise AssertionError("NCA_INVENTORY_TEST_TOKEN must be supplied for isolated authentication tests")
+    page = browser.new_page(viewport={"width": 390, "height": 900})
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if "/api/v1/devices" in r.url else None)
+    page.goto(PRIVATE + "/infrastructure")
+    field = page.get_by_label("Private API token")
+    expect(field).to_be_visible()
+    assert not requests
+    field.fill("invalid-test-token")
+    page.get_by_role("button", name="Load inventory").click()
+    expect(page.get_by_role("alert")).to_contain_text("Authentication failed")
+    expect(field).to_have_value("")
+    field.fill(token)
+    page.get_by_role("button", name="Load inventory").click()
+    data = page.request.get(PRIVATE + "/api/v1/devices", headers={"Authorization": "Bearer " + token})
+    assert data.ok
+    inventory = data.json()
+    expect(page.locator(".inventory-panel").get_by_role("status")).to_have_text(f"{inventory['total']} declared devices")
+    for device in inventory["items"]:
+        page.get_by_label("Select device").select_option(device["name"])
+        metadata = page.locator(".inventory-metadata")
+        expect(metadata).to_contain_text(device["management_ip"])
+        expect(metadata).to_contain_text(device["router_id"] or "Not declared")
+        expect(metadata).to_contain_text("Unknown (not measured)")
+        for iface in device["interfaces"]:
+            expect(page.locator(".inventory-rows").first).to_contain_text(iface["name"])
+            expect(page.locator(".inventory-rows").first).to_contain_text(iface["ipv4_address"] or "Not declared")
+        for network in device["ospf"]["networks"]:
+            expect(page.locator(".inventory-rows").last).to_contain_text(network["prefix"])
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        screenshot(page, "inventory-" + theme)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert page.evaluate("token => !JSON.stringify(localStorage).includes(token) && !JSON.stringify(sessionStorage).includes(token)", token)
+    page.get_by_role("button", name="Clear inventory").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".inventory-metadata")).to_have_count(0)
+    page.route("**/api/v1/devices", lambda route: route.fulfill(status=200, content_type="application/json", body="{}"))
+    field.fill(token)
+    page.get_by_role("button", name="Load inventory").click()
+    expect(page.get_by_role("alert")).to_contain_text("Inventory unavailable")
+    page.unroute("**/api/v1/devices")
+    field.fill(token)
+    page.get_by_role("button", name="Load inventory").click()
+    expect(page.get_by_label("Select device")).to_be_visible()
+    page.get_by_role("link", name="Return to Overview").click()
+    page.get_by_role("button", name="Open navigation menu").click()
+    page.get_by_role("dialog").get_by_role("link", name="Infrastructure as Code").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".inventory-metadata")).to_have_count(0)
+    assert requests and all(method == "GET" for method in requests), requests
+    page.close()
+    print("Private inventory: real API authentication, manifest detail, invalid response, clear/navigation, two themes and four widths; GET only")
+
+
+def test_automation_plan(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light", accept_downloads=True)
+    requests = []
+    page.on("request", lambda r: requests.append(r.url) if "/api/" in r.url else None)
+    page.goto(PRIVATE + "/automation")
+    base = "ansible-playbook -i ansible/inventory/three-node.yml ansible/playbooks/configure_three_node.yml"
+    operations = {"targets": "--list-hosts", "audit": "--check", "preview": "-e nca_mode=apply --check"}
+    selector = page.get_by_label("Operation", exact=True)
+    for value, args in operations.items():
+        selector.select_option(value)
+        expect(page.get_by_label("Prepared command")).to_have_value(base + " " + args)
+        with page.expect_download() as info:
+            page.get_by_role("button", name="Download command plan (.txt)").click()
+        download = info.value
+        assert download.suggested_filename == "netconfig-ansible-" + value + ".txt"
+        content = Path(download.path()).read_text(encoding="utf-8")
+        assert base + " " + args in content.splitlines()
+        assert "Prepared command only; not executed." in content
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        screenshot(page, "automation-plan-" + theme)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert not requests, requests
+    page.close()
+    print("Automation plan: three allowlisted read-only command options, actual text downloads, no API requests, responsive themes")
+
+
+def test_audit_browser(browser):
+    token = os.environ["NCA_INVENTORY_TEST_TOKEN"]
+    page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light")
+    requests = []
+    page.on("request", lambda r: requests.append(r.method) if "/api/v1/audits" in r.url else None)
+    page.goto(PRIVATE + "/audit")
+    field = page.get_by_label("Private API token")
+    assert not requests
+    field.fill("invalid-test-token")
+    page.get_by_role("button", name="Load audit history").click()
+    expect(page.get_by_role("alert")).to_contain_text("Authentication failed")
+    field.fill(token)
+    page.get_by_role("button", name="Load audit history").click()
+    headers = {"Authorization": "Bearer " + token}
+    response = page.request.get(PRIVATE + "/api/v1/audits?limit=10&offset=0", headers=headers)
+    assert response.ok
+    data = response.json()
+    expect(page.locator(".inventory-toolbar").get_by_role("status")).to_have_text(f"{data['total']} matching audit runs")
+    expect(page.locator(".audit-record")).to_have_count(len(data["items"]))
+    assert data["items"], "CI needs recorded audit evidence"
+    for index, item in enumerate(data["items"]):
+        card = page.locator(".audit-record").nth(index)
+        expect(card).to_contain_text(item["device"])
+        expect(card).to_contain_text(item["run_id"])
+        expect(card).to_contain_text(f"{item['compliance_score_percent']:.2f}%")
+    if data["total"] > 10:
+        page.get_by_role("button", name="Next page").click()
+        next_data = page.request.get(PRIVATE + "/api/v1/audits?limit=10&offset=10", headers=headers).json()
+        expect(page.locator(".audit-record")).to_have_count(len(next_data["items"]))
+        expect(page.locator(".audit-pagination")).to_contain_text("11–")
+        page.get_by_role("button", name="Previous page").click()
+        expect(page.locator(".audit-record")).to_have_count(len(data["items"]))
+    page.get_by_label("Audit status").select_option("drift")
+    page.get_by_role("button", name="Apply filters").click()
+    filtered = page.request.get(PRIVATE + "/api/v1/audits?limit=10&offset=0&status=drift", headers=headers).json()
+    expect(page.locator(".inventory-toolbar").get_by_role("status")).to_have_text(f"{filtered['total']} matching audit runs")
+    assert filtered["items"], "CI needs a recorded drift report"
+    item = filtered["items"][0]
+    page.locator(".audit-record").first.get_by_role("button").click()
+    expect(page.get_by_role("heading", name="Recorded configuration differences")).to_be_visible()
+    from urllib.parse import quote
+    detail = page.request.get(PRIVATE + "/api/v1/audits/" + quote(item["device"], safe="") + "/" + quote(item["run_id"], safe=""), headers=headers).json()
+    expect(page.locator(".audit-change")).to_have_count(len(detail["changes"]))
+    # Never upload authenticated audit screenshots or print command values.
+    for index, change in enumerate(detail["changes"]):
+        actual = page.locator(".audit-change").nth(index).locator("pre").last.text_content()
+        assert actual == change["command"], "Recorded command differs from authenticated response"
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert page.evaluate("token => !JSON.stringify(localStorage).includes(token) && !JSON.stringify(sessionStorage).includes(token)", token)
+    page.get_by_role("button", name="Lock audit history").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".audit-record")).to_have_count(0)
+    expect(page.locator(".audit-change")).to_have_count(0)
+    page.route("**/api/v1/audits?*", lambda route: route.fulfill(status=200, content_type="application/json", body="{}"))
+    field.fill(token)
+    page.get_by_role("button", name="Load audit history").click()
+    expect(page.get_by_role("alert")).to_contain_text("Audit evidence unavailable")
+    page.unroute("**/api/v1/audits?*")
+    field.fill(token)
+    page.get_by_role("button", name="Load audit history").click()
+    expect(page.locator(".audit-record").first).to_be_visible()
+    page.get_by_role("link", name="Return to Overview").click()
+    page.get_by_role("button", name="Open navigation menu").click()
+    page.get_by_role("dialog").get_by_role("link", name="Validation & Audit").click()
+    expect(field).to_be_visible()
+    assert requests and all(method == "GET" for method in requests)
+    page.close()
+    print("Audit browser: actual authenticated history, status filter, detail differences, pagination when available, lock/exit, malformed response, responsive themes; GET only")
+
+
+def test_backup_browser(browser):
+    token = os.environ["NCA_INVENTORY_TEST_TOKEN"]
+    page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light")
+    methods = []
+    page.on("request", lambda r: methods.append(r.method) if "/api/v1/backups" in r.url else None)
+    page.goto(PRIVATE + "/backup")
+    field = page.get_by_label("Private API token")
+    assert not methods
+    field.fill("invalid-test-token")
+    page.get_by_role("button", name="Load backups").click()
+    expect(page.get_by_role("alert")).to_contain_text("Authentication failed")
+    field.fill(token)
+    page.get_by_role("button", name="Load backups").click()
+    response = page.request.get(PRIVATE + "/api/v1/backups?limit=10&offset=0", headers={"Authorization": "Bearer " + token})
+    assert response.ok
+    data = response.json()
+    expect(page.locator(".inventory-toolbar").get_by_role("status")).to_have_text(f"{data['total']} matching backup records")
+    assert {item["integrity_status"] for item in data["items"]} == {"verified", "failed"}, "CI backup fixtures missing"
+    expect(page.locator(".backup-record")).to_have_count(len(data["items"]))
+    for i, item in enumerate(data["items"]):
+        card = page.locator(".backup-record").nth(i)
+        assert item["backup_id"] in card.text_content()
+        expect(card).to_contain_text("Integrity verified" if item["integrity_status"] == "verified" else "Integrity check failed")
+        if item["verified_files"] is not None:
+            expect(card).to_contain_text(f"{item['verified_files']} / {item['file_count']}")
+    page.get_by_label("Device (exact name)").fill("NO-SUCH-CI-DEVICE")
+    page.get_by_role("button", name="Apply device filter").click()
+    expect(page.get_by_text("No backup records match", exact=False)).to_be_visible()
+    page.get_by_label("Device (exact name)").fill("")
+    page.get_by_role("button", name="Apply device filter").click()
+    expect(page.locator(".backup-record")).to_have_count(len(data["items"]))
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert page.evaluate("token => !JSON.stringify(localStorage).includes(token) && !JSON.stringify(sessionStorage).includes(token)", token)
+    page.get_by_role("button", name="Lock backups").click()
+    expect(field).to_be_visible()
+    expect(page.locator(".backup-record")).to_have_count(0)
+    assert methods and all(method == "GET" for method in methods)
+    page.close()
+    print("Backup browser: real API against isolated test fixtures, verified/failed metadata, empty filter, lock, responsive themes; GET only")
+
+
+def test_release_navigation(browser):
+    import subprocess
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(PRIVATE + "/version-control")
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    expect(page.get_by_test_id("checkout-revision")).to_have_text(revision)
+    for label, suffix in (("Repository", ""), ("Main branch commits", "/commits/main/"), ("Branches", "/branches"), ("Pull requests", "/pulls"), ("Workflow runs", "/actions")):
+        expect(page.get_by_role("link", name=label + " (opens in new tab)")).to_have_attribute("href", "https://github.com/Aldy0125/netconfig-auditor" + suffix)
+    page.goto(PRIVATE + "/testing")
+    index = page.get_by_role("region", name="Experiment evidence index")
+    expect(index.get_by_role("link")).to_have_count(4)
+    for link in index.get_by_role("link").all():
+        path = link.get_attribute("href").split("/70962ffa1dc33614d2f2587da5a13eae08d8b31d/")[1]
+        assert (Path(__file__).resolve().parents[2] / path).is_file()
+    expect(index.get_by_text("Outstanding experiment:", exact=True)).to_be_visible()
+    for width in (1440, 390, 320):
+        assert_layout(page, width)
+    page.close()
+    print("Version control: actual checkout SHA and GitHub destinations; testing: four real report paths and explicit missing experiment")
+
+
 def test_section_index(browser):
     for width in (1440, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900})
@@ -505,5 +747,10 @@ if __name__ == "__main__":
             test_loading_reservation(browser)
             test_scenario_comparison(browser)
             test_section_index(browser)
+            test_authenticated_inventory(browser)
+            test_automation_plan(browser)
+            test_audit_browser(browser)
+            test_backup_browser(browser)
+            test_release_navigation(browser)
         finally:
             browser.close()

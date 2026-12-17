@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import ScenarioComparison from '../components/dashboard/ScenarioComparison'
@@ -11,6 +12,8 @@ interface WorkspacePageProps {
   pending: string
   artifacts: string[]
   experiment?: boolean
+  children?: ReactNode
+  status?: string
 }
 
 export default function WorkspacePage({
@@ -21,6 +24,8 @@ export default function WorkspacePage({
   pending,
   artifacts,
   experiment = false,
+  children,
+  status,
 }: WorkspacePageProps) {
   return (
     <div className="workspace-page">
@@ -32,12 +37,13 @@ export default function WorkspacePage({
       </div>
 
       {experiment && <><ScenarioComparison /><ExperimentEvidence /></>}
+      {children}
       <section className="panel workspace-panel">
         <div className="workspace-heading">
           <Icon size={27} strokeWidth={1.7} aria-hidden="true" />
           <div>
             <h2>{experiment ? 'Testing workspace status' : 'Workspace status'}</h2>
-            <p className="muted">{experiment ? 'Read-only experiment reporting' : 'Integration coming soon'}</p>
+            <p className="muted">{status ?? (experiment ? 'Read-only experiment reporting' : 'Integration coming soon')}</p>
           </div>
         </div>
         <dl className="workspace-details">

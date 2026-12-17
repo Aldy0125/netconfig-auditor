@@ -6,6 +6,8 @@ PR #3 merged as `7eff34c2c6abb3b0c0f80bad66e10daa7bd682fa`. Tested head `6b360b0
 
 ## Deployment preparation (not deployed)
 
+Automatic Git deployments are paused with `git.deploymentEnabled: false` in `frontend/vercel.json` while deployment is deferred. A Vercel success status was observed on the review branch after push; the existing integration was still active. No deployment command was invoked, and that status alone does not verify the served production revision. Re-enable Git deployments only as part of a separately authorized release. See [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration).
+
 The Vercel config is retained from the repository's deployment-readiness branch, not an external template. Import the repository with:
 - Production branch: main
 - Root directory: frontend
