@@ -423,7 +423,7 @@ def test_authenticated_inventory(browser):
     data = page.request.get(PRIVATE + "/api/v1/devices", headers={"Authorization": "Bearer " + token})
     assert data.ok
     inventory = data.json()
-    expect(page.get_by_role("status")).to_have_text(f"{inventory['total']} declared devices")
+    expect(page.locator(".inventory-panel").get_by_role("status")).to_have_text(f"{inventory['total']} declared devices")
     for device in inventory["items"]:
         page.get_by_label("Select device").select_option(device["name"])
         metadata = page.locator(".inventory-metadata")

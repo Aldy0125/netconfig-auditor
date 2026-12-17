@@ -96,8 +96,11 @@ export const getPublicExperiment = (signal?: AbortSignal) =>
   getPublicJson('/api/public/experiments/normal-operation', isPublicExperiment, signal)
 
 export class InventoryAccessError extends Error {
-  constructor(public readonly status: number) {
+  readonly status: number
+
+  constructor(status: number) {
     super('Inventory request failed')
+    this.status = status
   }
 }
 
