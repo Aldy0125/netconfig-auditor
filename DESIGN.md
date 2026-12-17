@@ -27,11 +27,11 @@ Light and dark share markup and semantic CSS variables; initial setting follows 
 
 ## Evidence and scope
 
-- Overview exclusively uses /api/public/summary and /api/public/experiments/normal-operation, with independent loading, empty, error and success states. Public response validation and a ten-second timeout expose failures without presenting them as empty history. API values are not replaced with samples.
+- Overview fetches only /api/public/summary and /api/public/experiments/normal-operation, with independent loading, empty, error and success states. Public response validation and a ten-second timeout expose failures without presenting them as empty history. API values are not replaced with samples. A separately labeled, bundled public aggregate snapshot from the published 15 December CSV presents controlled scenario comparisons; it is not live data and is not used as an API fallback.
 - Historical total_audits counts unique (device, run_id) pairs. With include_counts=true, report_files counts exports and evidence_sources counts distinct evidence paths. These counts do not establish topology coverage. Average compliance score is a separate quantity, not live device status or a live health score.
 - The H1-R1-R2-R3-H2 diagram represents declared topology, not verified connectivity. Links are undirected. Node counts describe the declaration, not online devices.
 - Experiment comparisons show direction, means, spread, units and recorded methodology. Each relative scale is visible before the bars; UDP throughput uses the configured sending rate, and packet totals are separate from mean loss. The WSL2 lab is not physical network or internet capacity. No fabricated delta or test result.
-- Six private workspace routes and public gating remain. Unintegrated workflows state what exists and what is not connected; no placebo run/restore/export controls. Automated Testing may reuse the same public recorded experiment, not execute tests.
+- Six private workspace routes and public gating remain. Unintegrated workflows state what exists and what is not connected; no placebo run/restore/export controls. Automated Testing may reuse the same public recorded experiments, not execute tests.
 - Backend, auth, WAF, raw evidence, backups, configs and automation remain untouched. Private API integration requiring authentication is a separate concern.
 
 ## Delivery gates

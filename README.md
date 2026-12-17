@@ -341,7 +341,7 @@ measurements and five trials per scenario. See the
 lab, timing definitions and CSV exporter. This dataset is separate from
 the public dashboard baseline below.
 
-Across five rounds (15 scenario runs and 30 directional observations), mean TCP throughput fell from 22.968 Mbps to 4.452 Mbps per direction under high load (80.6% reduction). Mean RTT rose from 0.025 ms to 54.375 ms. In five isolated R2 address-fault trials, mean detection, Ansible execution and bidirectional service recovery times were 0.386 s, 4.608 s and 12.391 s, respectively. These timing intervals overlap and must not be added. All three routers were verified at 21/21 desired entries in each trial. The dashboard still displays the original baseline, not this controlled dataset.
+Across five rounds (15 scenario runs and 30 directional observations), mean TCP throughput fell from 22.968 Mbps to 4.452 Mbps per direction under high load (80.6% reduction). Mean RTT rose from 0.025 ms to 54.375 ms. In five isolated R2 address-fault trials, mean detection, Ansible execution and bidirectional service recovery times were 0.386 s, 4.608 s and 12.391 s, respectively. These timing intervals overlap and must not be added. All three routers were verified at 21/21 desired entries in each trial. The main dashboard still displays the original baseline. The dashboard redesign candidate adds a separate read-only comparison using the published controlled aggregate dataset; the public API baseline remains unchanged.
 
 ### Normal Operation Baseline
 

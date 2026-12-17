@@ -1,0 +1,64 @@
+name: Dashboard verification
+on:
+  push:
+    branches: [feat/dashboard-antislop-integration]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+        env:
+          VITE_APP_MODE: public
+      - run: npm run build
+        working-directory: frontend
+        env:
+          VITE_APP_MODE: private
+      - run: python -m pip install -r backend/requirements.txt playwright==1.66.0
+      - run: python -m unittest discover -s backend/tests -v
+      - run: python -m unittest discover -s tests/unit -v
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser regression against local evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 > /tmp/nca-api.log 2>&1 &
+          trap 'for log in /tmp/nca-{api,public,private,empty}.log; do if [ -f "$log" ]; then echo "=== $log ==="; tail -n 40 "$log"; fi; done' ERR
+          (cd frontend && VITE_APP_MODE=public npm run dev -- --port 5173) > /tmp/nca-public.log 2>&1 &
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/ > /dev/null
+          (cd frontend && VITE_APP_MODE=private npm run dev -- --port 5174) > /tmp/nca-private.log 2>&1 &
+          mkdir -p /tmp/nca-empty-reports
+          python -c 'from backend.app.main import app; import uvicorn; app.state.reports_root="/tmp/nca-empty-reports"; uvicorn.run(app,host="127.0.0.1",port=8001)' > /tmp/nca-empty.log 2>&1 &
+          for url in http://127.0.0.1:8000/health http://127.0.0.1:8001/health http://127.0.0.1:5173/ http://127.0.0.1:5174/; do
+            curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 "$url" > /dev/null
+          done
+          NCA_EMPTY_API_URL=http://127.0.0.1:8001 NCA_SCREENSHOTS="$RUNNER_TEMP/nca-screenshots" python frontend/tests/ui_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-browser-evidence
+          path: |
+            ${{ runner.temp }}/nca-screenshots/
+            /tmp/nca-api.log
+            /tmp/nca-public.log
+            /tmp/nca-private.log
+            /tmp/nca-empty.log
+          if-no-files-found: ignore
