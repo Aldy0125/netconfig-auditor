@@ -12,6 +12,7 @@ import MainLayout from './layouts/MainLayout'
 import OverviewPage from './pages/Overview/OverviewPage'
 import WorkspacePage from './pages/WorkspacePage'
 import InfrastructureInventory from './components/dashboard/InfrastructureInventory'
+import AutomationPlan from './components/dashboard/AutomationPlan'
 
 const isPublicMode = import.meta.env.VITE_APP_MODE !== 'private'
 
@@ -42,8 +43,11 @@ export default function App() {
                 icon={Workflow}
                 available="Three-router Ansible configuration and verified read-back are documented in the repository."
                 artifacts={['ansible/playbooks/configure_three_node.yml', 'ansible/playbooks/collect_frr_evidence.yml']}
-                pending="Playbook execution, job approval and execution history are not available through the interface."
-              />
+                pending="Remote execution, job approval and execution history remain unconnected. Run reviewed commands only on the authorized lab host."
+                status="Local command preparation"
+              >
+                <AutomationPlan />
+              </WorkspacePage>
             } />
             <Route path="audit" element={
               <WorkspacePage

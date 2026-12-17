@@ -242,6 +242,9 @@ def test_private(browser):
             elif path == "infrastructure":
                 expect(page.get_by_label("Private API token")).to_be_visible()
                 expect(page.get_by_text("Authenticated read-only inventory")).to_be_visible()
+            elif path == "automation":
+                expect(page.get_by_label("Operation", exact=True)).to_be_visible()
+                expect(page.get_by_text("Local command preparation")).to_be_visible()
             else:
                 expect(page.get_by_text("Integration coming soon")).to_be_visible()
             for width in (1024, 768, 390, 320):
@@ -463,6 +466,35 @@ def test_authenticated_inventory(browser):
     print("Private inventory: real API authentication, manifest detail, invalid response, clear/navigation, two themes and four widths; GET only")
 
 
+def test_automation_plan(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 900}, color_scheme="light", accept_downloads=True)
+    requests = []
+    page.on("request", lambda r: requests.append(r.url) if "/api/" in r.url else None)
+    page.goto(PRIVATE + "/automation")
+    base = "ansible-playbook -i ansible/inventory/three-node.yml ansible/playbooks/configure_three_node.yml"
+    operations = {"targets": "--list-hosts", "audit": "--check", "preview": "-e nca_mode=apply --check"}
+    selector = page.get_by_label("Operation", exact=True)
+    for value, args in operations.items():
+        selector.select_option(value)
+        expect(page.get_by_label("Prepared command")).to_have_value(base + " " + args)
+        with page.expect_download() as info:
+            page.get_by_role("button", name="Download command plan (.txt)").click()
+        download = info.value
+        assert download.suggested_filename == "netconfig-ansible-" + value + ".txt"
+        content = Path(download.path()).read_text(encoding="utf-8")
+        assert base + " " + args in content.splitlines()
+        assert "Prepared command only; not executed." in content
+    for theme in ("light", "dark"):
+        for width in (1440, 768, 390, 320):
+            assert_layout(page, width)
+        screenshot(page, "automation-plan-" + theme)
+        if theme == "light":
+            page.get_by_role("button", name="Switch to dark mode").click()
+    assert not requests, requests
+    page.close()
+    print("Automation plan: three allowlisted read-only command options, actual text downloads, no API requests, responsive themes")
+
+
 def test_section_index(browser):
     for width in (1440, 390, 320):
         page = browser.new_page(viewport={"width": width, "height": 900})
@@ -569,5 +601,6 @@ if __name__ == "__main__":
             test_scenario_comparison(browser)
             test_section_index(browser)
             test_authenticated_inventory(browser)
+            test_automation_plan(browser)
         finally:
             browser.close()
