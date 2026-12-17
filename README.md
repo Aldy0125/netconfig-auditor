@@ -30,6 +30,7 @@ Developed as an academic engineering project, NetConfig Auditor emphasizes repro
 - [Cloudflare Tunnel Deployment](#cloudflare-tunnel-deployment)
 - [Backup and Restoration](#backup-and-restoration)
 - [Testing](#testing)
+- [Agent Skills and Browser Tooling](#agent-skills-and-browser-tooling)
 - [Current Development Status](#current-development-status)
 - [Development Roadmap](#development-roadmap)
 
@@ -340,6 +341,8 @@ measurements and five trials per scenario. See the
 lab, timing definitions and CSV exporter. This dataset is separate from
 the public dashboard baseline below.
 
+Across five rounds (15 scenario runs and 30 directional observations), mean TCP throughput fell from 22.968 Mbps to 4.452 Mbps per direction under high load (80.6% reduction). Mean RTT rose from 0.025 ms to 54.375 ms. In five isolated R2 address-fault trials, mean detection, Ansible execution and bidirectional service recovery times were 0.386 s, 4.608 s and 12.391 s, respectively. These timing intervals overlap and must not be added. All three routers were verified at 21/21 desired entries in each trial. The dashboard still displays the original baseline, not this controlled dataset.
+
 ### Normal Operation Baseline
 
 **Experiment date:** 9 December 2026
@@ -430,6 +433,10 @@ The public experiment API exposes aggregated and sanitized metrics.
 ```text
 netconfig-auditor/
 |
+|-- .agents/skills/
+|-- AGENTS.md
+|-- DESIGN.md
+|-- docs/
 |-- ansible/
 |   |-- inventory/
 |   |-- playbooks/
@@ -469,6 +476,7 @@ netconfig-auditor/
 |   |-- netconfig-auditor-api.service
 |
 |-- tests/
+|   |-- integration/
 |   |-- unit/
 |
 |-- topology/
@@ -840,6 +848,8 @@ the saved runtime on isolated FRR containers. See the
 [five-trial recovery report](reports/experiments/three-node-restore/20261215/report.md)
 for measurements and test limits.
 
+The 15 December experiment verified 15/15 backup files by SHA-256, restored 9/9 startup files to temporary directories and achieved 15/15 exact runtime matches across five three-router recovery trials. Mean batch recovery time was 6.205 s. This measures isolated configuration replay, not live traffic recovery or OSPF convergence. The active lab was read only.
+
 ### Backup Types
 
 **Filesystem Backup**
@@ -953,13 +963,29 @@ The latest verified TypeScript check and Vite production build passed.
 
 The production build currently reports a bundle-size warning for a JavaScript chunk larger than 500 kB. Build optimization and code splitting remain potential improvements.
 
-Test results should be rerun after subsequent source changes.
+An offline regression test for the published traffic, recovery and summary CSVs was added on 16 December (`tests/unit/test_experiment_report.py`). Run it from the repository root:
+
+```bash
+python -m unittest discover -s tests/unit -p 'test_experiment_report.py' -v
+```
+
+Test results should be rerun after subsequent source changes. The counts above are historical, not a fresh regression result.
+
+---
+
+## Agent Skills and Browser Tooling
+
+The main branch includes [agent instructions](AGENTS.md), [skill routing and inventory](docs/agent-skills.md), and a [design specification](DESIGN.md). Skills cover Anti-Slop quality checks, React best practices, frontend development, network dashboard semantics and Playwright browser workflows. The design specification describes the future UI target; the redesign is not merged into main.
+
+The [browser setup guide](docs/playwright-setup.md) documents isolated tooling. On 17 December 2026, Windows checks verified Python Playwright 1.66.0 with Chromium and CLI 0.1.26 with a headless Edge session. These are tooling readiness checks, not application regression or end-to-end dashboard tests.
 
 ---
 
 ## Current Development Status
 
-**Last updated: 10 December 2026**
+**Documentation status: 17 December 2026**
+
+Deployment and earlier regression statuses below are retained from the previous verified snapshot unless explicitly updated; they are not live availability checks.
 
 | Component | Status |
 |---|---|
@@ -991,6 +1017,12 @@ Test results should be rerun after subsequent source changes.
 | Live Device Connectivity | Not yet implemented |
 | Automated Testing Execution API | Not yet implemented |
 | Git Integration API | Not yet implemented |
+| Three-router Ansible configuration and read-back | Implemented and verified in isolated lab |
+| Controlled traffic and fault recovery experiments | Five rounds documented |
+| Three-router backup and runtime restoration | Five isolated trials documented |
+| Offline experiment CSV regression test | Added; latest execution not verified here |
+| Agent Skills and routing | Integrated on main |
+| Browser tooling | Windows readiness verified; app E2E tests pending |
 | Full Six-Workspace Integration | In progress |
 
 ### Audit runs and evidence
@@ -1104,19 +1136,20 @@ python -m unittest discover -s tests/unit -p 'test_ospf_normalization.py' -v
 - [x] Normal operation TCP baseline.
 - [x] Normal operation UDP baseline.
 - [x] Preserve raw experiment evidence.
-- [ ] High traffic load testing.
-- [ ] Configuration drift testing.
-- [ ] Network failure testing.
-- [ ] Backup and restoration testing.
-- [ ] Recovery time measurement.
+- [x] High traffic load testing (isolated shaped lab).
+- [x] Configuration drift testing (controlled FRR configuration faults).
+- [x] Network failure testing (isolated R2 address fault).
+- [x] Backup and restoration testing (isolated three-router replay).
+- [x] Recovery time measurement (configuration replay and service recovery measured separately).
 - [ ] Packet capture and Wireshark analysis.
 
 ### Phase 6: Full Project Integration
 
 - [ ] Complete six workspace integration.
 - [ ] Complete frontend and backend workflows.
-- [ ] Verify multi-node automation.
-- [ ] Complete backup and restoration verification.
+- [x] Verify multi-node automation in the isolated three-router lab.
+- [x] Verify isolated backup integrity and runtime restoration.
+- [ ] Validate remaining integrated application and operational recovery workflows.
 - [ ] Verify automatic recovery after an actual WSL restart.
 - [ ] Complete regression testing.
 - [ ] Finalize technical documentation.
