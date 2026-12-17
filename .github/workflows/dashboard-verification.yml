@@ -1,7 +1,7 @@
 name: Dashboard verification
 on:
   push:
-    branches: [feat/dashboard-antislop-integration, feat/design-system-v2]
+    branches: [main, feat/dashboard-antislop-integration, feat/design-system-v2]
   pull_request:
     branches: [main]
 permissions:

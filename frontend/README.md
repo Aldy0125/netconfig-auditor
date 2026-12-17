@@ -3,7 +3,7 @@
 React and TypeScript frontend for the NetConfig Auditor network
 automation and Infrastructure as Code project.
 
-The redesign candidate provides historical audit-run summaries, declared topology,
+The merged Design System V2 provides historical audit-run summaries, declared topology,
 controlled experiment comparisons, the separate public baseline and workspace
 navigation. Private inventory, backup browsing and execution remain unconnected.
 
@@ -226,3 +226,7 @@ layout, themes, error states, and controlled experiment statistics against the C
 Public deployment, custom-domain integration, and production API
 configuration are intentionally deferred until the complete
 application passes production-readiness and end-to-end checks.
+
+## Public deployment preparation
+
+See [V2 release and deployment checklist](../docs/frontend-v2-release.md). The Vercel project must use the `frontend` root, public mode and only the approved public API origin. Do not place backend credentials in VITE_ variables.
