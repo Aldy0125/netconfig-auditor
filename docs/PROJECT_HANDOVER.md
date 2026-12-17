@@ -29,7 +29,7 @@ Lint, both builds, npm advisory audit and the actual local Chromium suite passed
 - `wsl --list --verbose`: UbuntuBackupVerify, docker-desktop and Ubuntu-24.04 were all stopped, version 2. No new claim about FRR, OSPF, Docker containers or systemd health is made.
 - The repository's startup recovery service can rebuild the active lab. WSL was not started because specific permission was not granted; the user instead asked about keeping the API online when the laptop is off. No recovery/apply/restore was executed.
 - Historical Linux runtime checkout and three modified playbooks from earlier work were not accessed or overwritten. Inspect them before any future synchronization.
-- Vercel deployment remains deferred due to the account problem. No deployment, DNS or hosting migration was performed.
+- Vercel deployment remains deferred due to the account problem. No deployment command, DNS change or hosting migration was performed. However, the existing Git integration reported Vercel success after pushing `d0361ae`. Its served revision was not verified. Automatic Git deployment is now disabled in `frontend/vercel.json` before merge; do not claim that no external automation ran on the earlier push.
 - Manual versus automated timing remains unmeasured. The user selected procedure preparation only; [methodology](manual-configuration-timing.md) is ready for a later real human session.
 
 ## API availability when the laptop is off

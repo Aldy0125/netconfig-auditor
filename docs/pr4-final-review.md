@@ -22,6 +22,8 @@ Private browser requests use fixed same-origin GET paths, omit cookies, reject r
 
 `npm audit --json` reported zero known vulnerabilities for the installed lockfile on the review date. This is not a general security certification or a Python advisory scan. Installed tools and raw screenshots/logs remain local; authenticated audit screenshots were not captured or published.
 
+After the review commit was pushed, the existing Git integration returned a Vercel success status. No deployment command was invoked, but this external automation means deployment deferral was not enforced by the previous config. Added `git.deploymentEnabled: false` to `frontend/vercel.json` before merge, following the [official configuration](https://vercel.com/docs/project-configuration/git-configuration). No DNS or service was changed. The previous status does not establish the production serving revision.
+
 ## Executed checks
 
 - `npm run lint`: passed.
