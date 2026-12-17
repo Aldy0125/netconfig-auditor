@@ -341,7 +341,7 @@ measurements and five trials per scenario. See the
 lab, timing definitions and CSV exporter. This dataset is separate from
 the public dashboard baseline below.
 
-Across five rounds (15 scenario runs and 30 directional observations), mean TCP throughput fell from 22.968 Mbps to 4.452 Mbps per direction under high load (80.6% reduction). Mean RTT rose from 0.025 ms to 54.375 ms. In five isolated R2 address-fault trials, mean detection, Ansible execution and bidirectional service recovery times were 0.386 s, 4.608 s and 12.391 s, respectively. These timing intervals overlap and must not be added. All three routers were verified at 21/21 desired entries in each trial. The main dashboard still displays the original baseline. The dashboard redesign candidate adds a separate read-only comparison using the published controlled aggregate dataset; the public API baseline remains unchanged.
+Across five rounds (15 scenario runs and 30 directional observations), mean TCP throughput fell from 22.968 Mbps to 4.452 Mbps per direction under high load (80.6% reduction). Mean RTT rose from 0.025 ms to 54.375 ms. In five isolated R2 address-fault trials, mean detection, Ansible execution and bidirectional service recovery times were 0.386 s, 4.608 s and 12.391 s, respectively. These timing intervals overlap and must not be added. All three routers were verified at 21/21 desired entries in each trial. The dashboard on main displays a separate read-only comparison using the published controlled aggregate dataset alongside the original baseline; the public API baseline remains unchanged.
 
 ### Normal Operation Baseline
 
@@ -977,9 +977,9 @@ Test results should be rerun after subsequent source changes. The counts above a
 
 Eight additional project-authored engineering skills cover networking, IaC, GitHub workflows, README auditing, security, backend engineering, academic research and skill maintenance. See the [skill inventory](docs/agent-skills.md) for scope and boundaries. These instructions do not install tools or grant permissions.
 
-The main branch includes [agent instructions](AGENTS.md), [skill routing and inventory](docs/agent-skills.md), and a [design specification](DESIGN.md). Skills cover Anti-Slop quality checks, React best practices, frontend development, network dashboard semantics and Playwright browser workflows. The design specification describes the future UI target; the redesign is not merged into main.
+The main branch includes [agent instructions](AGENTS.md), [skill routing and inventory](docs/agent-skills.md), and a [design specification](DESIGN.md). Skills cover Anti-Slop quality checks, React best practices, frontend development, network dashboard semantics and Playwright browser workflows. The Engineering Audit Console redesign is integrated on main through [PR #2](https://github.com/Aldy0125/netconfig-auditor/pull/2).
 
-The [browser setup guide](docs/playwright-setup.md) documents isolated tooling. On 17 December 2026, Windows checks verified Python Playwright 1.66.0 with Chromium and CLI 0.1.26 with a headless Edge session. These are tooling readiness checks, not application regression or end-to-end dashboard tests.
+The [browser setup guide](docs/playwright-setup.md) documents isolated tooling. On 17 December 2026, Windows checks verified Python Playwright 1.66.0 with Chromium and CLI 0.1.26 with a headless Edge session. These Windows checks are tooling readiness checks. Separately, the 17 December GitHub Actions verification of `275c5bc` passed 38 backend tests, 375 unit tests, ESLint, public/private builds and Chromium browser regression in both push and PR workflows. See [verification evidence](https://github.com/Aldy0125/netconfig-auditor/actions/runs/50031889604) and [the merge record](https://github.com/Aldy0125/netconfig-auditor/pull/2). This does not establish production deployment or live device readiness.
 
 ---
 
@@ -1004,8 +1004,8 @@ Deployment and earlier regression statuses below are retained from the previous 
 | FastAPI Backend | Implemented |
 | Bearer Authentication | Implemented and tested |
 | Public Experiment API | Implemented and tested |
-| React Overview Dashboard | Implemented |
-| Network Performance Dashboard | Implemented |
+| React Overview Dashboard | Redesign merged and verified in CI |
+| Network Performance Dashboard | Baseline and controlled experiment comparisons verified in CI |
 | Public API Integration | Verified |
 | Cloudflare DNS | Configured |
 | Cloudflare Tunnel | Connected |
@@ -1022,9 +1022,9 @@ Deployment and earlier regression statuses below are retained from the previous 
 | Three-router Ansible configuration and read-back | Implemented and verified in isolated lab |
 | Controlled traffic and fault recovery experiments | Five rounds documented |
 | Three-router backup and runtime restoration | Five isolated trials documented |
-| Offline experiment CSV regression test | Added; latest execution not verified here |
+| Offline experiment CSV regression test | Passed in the 17 December 2026 verification |
 | Agent Skills and routing | Integrated on main |
-| Browser tooling | Windows readiness verified; app E2E tests pending |
+| Browser tooling | Chromium frontend regression passed on the verified redesign; production and physical-device tests pending |
 | Full Six-Workspace Integration | In progress |
 
 ### Audit runs and evidence

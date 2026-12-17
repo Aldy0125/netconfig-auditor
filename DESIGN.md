@@ -1,6 +1,6 @@
 # NetConfig Auditor | Design direction
 
-Design target for future authorized frontend work, not a statement that main already implements the redesign. Approved direction: Concept E, scope 4, both light and dark, interpreted as an Engineering Audit Console with a frontend-wide redesign. During was used for the historical redesign. Resolve the current session mode using AGENTS.md and the Anti-Slop core. Existing backend and security boundaries remain unchanged.
+Approved design direction implemented on main through PR #2 on 17 December 2026; further frontend work follows the same design tokens and evidence boundaries. Approved direction: Concept E, scope 4, both light and dark, interpreted as an Engineering Audit Console with a frontend-wide redesign. During was used for the historical redesign. Resolve the current session mode using AGENTS.md and the Anti-Slop core. Existing backend and security boundaries remain unchanged.
 
 ## Design Read
 
