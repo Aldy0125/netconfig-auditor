@@ -28,6 +28,8 @@ export function isPublicSummary(value: unknown): value is DashboardSummary {
     count(compliant) && count(drift) && count(invalid) &&
     compliant + drift + invalid === value.total_audits &&
     count(value.devices_with_history) && value.devices_with_history <= value.total_audits &&
+    (value.report_files === undefined || (count(value.report_files) && value.report_files >= value.total_audits)) &&
+    (value.evidence_sources === undefined || count(value.evidence_sources)) &&
     (score === null || (nonnegative(score) && score <= 100)) &&
     (value.latest_audit_at === null || date(value.latest_audit_at))
 }

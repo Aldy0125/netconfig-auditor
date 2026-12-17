@@ -541,3 +541,23 @@ svg { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
+
+/* Controlled experiment comparison: one shared scale, evidence-first layout. */
+.scenario-insight { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:24px; padding:0 0 20px; border-bottom:1px solid var(--line); align-items:center; }
+.scenario-insight > div { display:flex; flex-direction:column; gap:4px; }
+.scenario-value { font-size:clamp(2rem,4vw,3rem); font-weight:730; line-height:1.1; font-variant-numeric:tabular-nums; }
+.scenario-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:20px 0 12px; }
+.scenario-toolbar label { font-weight:650; font-size:.875rem; }
+.scenario-toolbar select { min-height:44px; max-width:100%; min-width:0; color:var(--text); background:var(--surface); border:1px solid var(--control-border); border-radius:var(--radius-control); padding:8px 12px; }
+.scenario-toolbar select:hover { background:var(--hover); }
+.scenario-row { display:grid; grid-template-columns:minmax(0,.75fr) repeat(2,minmax(0,1fr)); gap:16px; padding:16px 0; border-top:1px solid var(--line); }
+.scenario-row h3 { font-size:.9375rem; }
+.scenario-direction { min-width:0; }
+.scenario-direction .comparison-label { flex-wrap:wrap; }
+.scenario-recovery { border-top:1px solid var(--line); padding:20px 0; }
+.scenario-recovery dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:12px 0; }
+.scenario-recovery dt { color:var(--muted); font-size:.875rem; }
+.scenario-recovery dd { font-size:1.4rem; font-weight:650; font-variant-numeric:tabular-nums; }
+.scenario-panel .panel-link { overflow-wrap:anywhere; }
+@media(max-width:900px) { .scenario-row { grid-template-columns:repeat(2,minmax(0,1fr)); } .scenario-row h3 { grid-column:1/-1; } .scenario-insight { grid-template-columns:1fr; gap:12px; } }
+@media(max-width:580px) { .scenario-row,.scenario-recovery dl { grid-template-columns:1fr; } .scenario-toolbar { align-items:flex-start; flex-direction:column; } .scenario-toolbar select { width:100%; } }

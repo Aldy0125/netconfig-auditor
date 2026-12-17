@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import ScenarioComparison from '../components/dashboard/ScenarioComparison'
 import ExperimentEvidence from '../components/dashboard/ExperimentEvidence'
 
 interface WorkspacePageProps {
@@ -30,7 +31,7 @@ export default function WorkspacePage({
         </div>
       </div>
 
-      {experiment && <ExperimentEvidence />}
+      {experiment && <><ScenarioComparison /><ExperimentEvidence /></>}
       <section className="panel workspace-panel">
         <div className="workspace-heading">
           <Icon size={27} strokeWidth={1.7} aria-hidden="true" />

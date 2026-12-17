@@ -397,6 +397,24 @@ def test_accessibility_modes(browser):
     print("Touch navigation and forced-colors track/fill contrast verified")
 
 
+def test_scenario_comparison(browser):
+    for url in (PUBLIC, PRIVATE + "/testing"):
+        page = browser.new_page(viewport={"width": 390, "height": 900})
+        page.goto(url)
+        section = page.get_by_role("region", name="Controlled network experiments")
+        expect(section.get_by_text("80.6%")).to_be_visible()
+        expect(section.get_by_text("12.391 s")).to_be_visible()
+        expect(section.get_by_text("23.054 Mbps", exact=True)).to_be_visible()
+        selector = section.get_by_label("Compare metric")
+        selector.select_option(label="Round-trip latency (ms)")
+        expect(section.get_by_text("54.371 ms", exact=True)).to_be_visible()
+        selector.select_option(label="UDP packet loss (%)")
+        expect(section.get_by_text("2.980 %", exact=True)).to_be_visible()
+        assert_layout(page, 390)
+        screenshot(page, "scenario-mobile-" + ("private" if url != PUBLIC else "public"))
+        page.close()
+
+
 def test_loading_reservation(browser):
     for width in (1440, 390):
         page = browser.new_page(viewport={"width": width, "height": 900})
@@ -429,5 +447,6 @@ if __name__ == "__main__":
             test_invalid_responses(browser)
             test_accessibility_modes(browser)
             test_loading_reservation(browser)
+            test_scenario_comparison(browser)
         finally:
             browser.close()

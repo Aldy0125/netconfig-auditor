@@ -66,9 +66,9 @@ export default function App() {
                 title="Automated Testing"
                 description="Recorded network experiments and test evidence."
                 icon={FlaskConical}
-                available="Normal operation TCP and UDP measurements through the sanitized public experiment API."
+                available="Recorded three-scenario comparisons and the normal-operation public API baseline."
                 artifacts={['reports/experiments/normal-operation/20261209/report.md', 'reports/experiments/three-scenarios/20261215/report.md']}
-                pending="The controlled three-scenario experiment is documented separately in the repository. Test execution and newer result ingestion are not connected to this interface."
+                pending="The controlled three-scenario comparison uses published aggregate evidence. Live test execution and automated result ingestion are not connected."
                 experiment
               />
             } />

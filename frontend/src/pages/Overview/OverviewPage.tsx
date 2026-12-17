@@ -1,3 +1,4 @@
+import ScenarioComparison from '../../components/dashboard/ScenarioComparison'
 import MetricCards from '../../components/dashboard/MetricCards'
 import ComplianceSummary from '../../components/dashboard/ComplianceSummary'
 import NetworkTopology from '../../components/dashboard/NetworkTopology'
@@ -44,6 +45,7 @@ export default function OverviewPage() {
       </section>
 
       <NetworkTopology devices={null} />
+      <ScenarioComparison />
       <ExperimentEvidence />
     </div>
   )
