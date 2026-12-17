@@ -1,10 +1,7 @@
-import { ChevronRight, CircleHelp, Bell, Menu } from 'lucide-react'
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 
-type TopbarProps = {
-  isMobileNavOpen: boolean
-  onMenuClick: () => void
-}
+export type Theme = 'light' | 'dark'
 
 const titles: Record<string, string> = {
   '/': 'Project Overview',
@@ -16,58 +13,67 @@ const titles: Record<string, string> = {
   '/version-control': 'Version Control',
 }
 
+type TopbarProps = {
+  theme: Theme
+  onToggleTheme: () => void
+  isCompact: boolean
+  onToggleSidebar: () => void
+  isMobileNavOpen: boolean
+  onMenuClick: () => void
+}
+
 export default function Topbar({
+  theme,
+  onToggleTheme,
+  isCompact,
+  onToggleSidebar,
   isMobileNavOpen,
   onMenuClick,
 }: TopbarProps) {
-  const location = useLocation()
-  const title = titles[location.pathname] ?? 'Workspace'
+  const title = titles[useLocation().pathname] ?? 'Workspace'
+  const targetTheme = theme === 'light' ? 'dark' : 'light'
+  const ThemeIcon = theme === 'light' ? Moon : Sun
+  const SidebarIcon = isCompact ? PanelLeftOpen : PanelLeftClose
 
   return (
     <header className="topbar">
-      <div className="breadcrumb">
-        <span>PROJECT 4</span>
-        <ChevronRight size={15} />
-        <strong>{title}</strong>
-      </div>
-
-      <div className="topbar-actions">
-        <span className="environment-label">
-          <span className="environment-dot" />
-          {import.meta.env.DEV
-            ? 'Development Environment'
-            : import.meta.env.VITE_VERCEL_ENV === 'production'
-              ? 'Production Environment'
-              : import.meta.env.VITE_VERCEL_ENV === 'preview'
-                ? 'Preview Environment'
-                : 'Production Build'}
-        </span>
-
-        <button className="icon-button" aria-label="Help">
-          <CircleHelp size={19} />
-        </button>
-
-        <button className="icon-button" aria-label="Notifications">
-          <Bell size={19} />
-        </button>
-
-        <div className="topbar-avatar">PT</div>
-
+      <div className="topbar-start">
         <button
           type="button"
-          className="mobile-menu-button"
-          aria-label={
-            isMobileNavOpen
-              ? 'Close navigation menu'
-              : 'Open navigation menu'
-          }
+          className="icon-button mobile-menu-button"
+          id="mobile-menu-trigger"
+          aria-label="Open navigation menu"
           aria-expanded={isMobileNavOpen}
-          aria-controls="main-navigation"
+          aria-controls="mobile-navigation"
           onClick={onMenuClick}
         >
-          <Menu size={21} />
+          <Menu size={21} aria-hidden="true" />
         </button>
+        <button
+          type="button"
+          className="icon-button desktop-menu-button"
+          id="desktop-menu-trigger"
+          aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!isCompact}
+          aria-controls="desktop-navigation"
+          onClick={onToggleSidebar}
+        >
+          <SidebarIcon size={20} aria-hidden="true" />
+        </button>
+        <div className="breadcrumb">
+          <span className="topbar-brand">NetConfig Auditor</span>
+          <strong>{title}</strong>
+        </div>
       </div>
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-label={`Switch to ${targetTheme} mode`}
+        onClick={onToggleTheme}
+      >
+        <ThemeIcon size={19} aria-hidden="true" />
+        <span>{targetTheme === 'dark' ? 'Dark' : 'Light'}</span>
+      </button>
     </header>
   )
 }

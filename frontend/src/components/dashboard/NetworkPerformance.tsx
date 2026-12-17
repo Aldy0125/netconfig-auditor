@@ -1,238 +1,108 @@
-import { Activity, ArrowDownUp, Radio } from 'lucide-react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-
-import type {
-  ExperimentMetricSummary,
-  PublicExperimentResponse,
-} from '../../types/api'
+import type { ExperimentMetricSummary, PublicExperimentResponse } from '../../types/api'
+import { formatUtcDate } from '../../utils/formatDate'
+import DataState from './DataState'
 
 type Props = {
   data: PublicExperimentResponse | null
   loading: boolean
-  error: string | null
+  error: boolean
+  onRetry: () => void
 }
-
-type MetricKey =
-  | 'throughput_mbps'
-  | 'jitter_ms'
-  | 'packet_loss_percent'
 
 function formatValue(value: number) {
-  return value.toLocaleString('id-ID', {
-    maximumFractionDigits: 3,
-  })
+  return value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 }
 
-function MetricChart({
+function MetricComparison({
   title,
   unit,
-  protocol,
-  metric,
-  data,
+  forward,
+  reverse,
+  note,
+  packetTotals,
 }: {
   title: string
   unit: string
-  protocol: 'tcp' | 'udp'
-  metric: MetricKey
-  data: PublicExperimentResponse
+  forward?: ExperimentMetricSummary
+  reverse?: ExperimentMetricSummary
+  note?: string
+  packetTotals?: PublicExperimentResponse['protocols']['udp']
 }) {
-  const values = [
-    {
-      direction: 'Forward',
-      value: data.protocols[protocol].forward[metric]!.mean,
-    },
-    {
-      direction: 'Reverse',
-      value: data.protocols[protocol].reverse[metric]!.mean,
-    },
-  ]
-
-  return (
-    <div className="performance-chart-card">
-      <h3>{title}</h3>
-
-      <ResponsiveContainer width="100%" height={190}>
-        <BarChart data={values}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="direction" tick={{ fontSize: 10 }} />
-          <YAxis width={55} tick={{ fontSize: 9 }} />
-          <Tooltip
-            formatter={(value) => [
-              `${formatValue(Number(value))} ${unit}`,
-              title,
-            ]}
-          />
-          <Bar dataKey="value" fill="#2870e8" radius={[5, 5, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  )
-}
-
-function SummaryValue({
-  label,
-  metric,
-  unit,
-}: {
-  label: string
-  metric: ExperimentMetricSummary
-  unit: string
-}) {
-  return (
-    <div className="performance-stat">
-      <span>{label}</span>
-      <strong>{formatValue(metric.mean)} {unit}</strong>
-      <small>SD: {formatValue(metric.stddev)} {unit}</small>
-      <small>
-        Min: {formatValue(metric.min)} · Max: {formatValue(metric.max)}
-      </small>
-    </div>
-  )
-}
-
-export default function NetworkPerformance({
-  data,
-  loading,
-  error,
-}: Props) {
-  if (loading) {
+  if (!forward || !reverse) {
     return (
-      <section className="panel performance-panel">
-        <h2>Network Performance</h2>
-        <p>Loading experiment results...</p>
+      <section className="metric-comparison">
+        <h3>{title}</h3>
+        <p className="muted">No recorded values for both directions.</p>
       </section>
     )
   }
 
-  if (!data || error) {
-    return (
-      <section className="panel performance-panel">
-        <h2>Network Performance</h2>
-        <p className="performance-error">
-          {error ?? 'Experiment data is unavailable.'}
-        </p>
-      </section>
-    )
-  }
-
-  const tcp = data.protocols.tcp
-  const udp = data.protocols.udp
-
+  const maxMean = Math.max(forward.mean, reverse.mean, 0)
   return (
-    <section className="panel performance-panel">
-      <div className="panel-heading">
-        <div className="panel-title">
-          <div className="panel-icon cyan">
-            <Activity size={19} />
+    <section className="metric-comparison">
+      <h3>{title} <span className="unit-label">({unit})</span></h3>
+      <p className="metric-scale">Scale: 0–{formatValue(maxMean)} {unit} (larger mean)</p>
+      {[
+        { direction: 'Forward', path: 'H1 to H2', metric: forward, totals: packetTotals?.forward },
+        { direction: 'Reverse', path: 'H2 to H1', metric: reverse, totals: packetTotals?.reverse },
+      ].map(({ direction, path, metric, totals }) => (
+        <div className="comparison-row" key={direction}>
+          <div className="comparison-label">
+            <span>{direction} <small>· {path}</small></span>
+            <strong>{formatValue(metric.mean)} <small>{unit}</small></strong>
           </div>
-          <div>
-            <h2>Network Performance</h2>
-            <p>Verified normal operation experiment</p>
+          <div className="bar-track" aria-hidden="true">
+            <div className="bar-fill comparison-fill" style={{ width: `${maxMean > 0 ? (metric.mean / maxMean) * 100 : 0}%` }} />
           </div>
+          <p className="comparison-stats">SD {formatValue(metric.stddev)} · Min {formatValue(metric.min)} · Max {formatValue(metric.max)} {unit}</p>
+          {totals?.lost_packets_total !== undefined && totals.reported_packets_total !== undefined && (
+            <p className="comparison-stats">Lost / reported packets across runs: {totals.lost_packets_total.toLocaleString('en-US')} / {totals.reported_packets_total.toLocaleString('en-US')}</p>
+          )}
         </div>
-        <span className="neutral-badge">
-          {data.repetitions_per_direction} RUNS / DIRECTION
-        </span>
+      ))}
+      {note && <p className="metric-context">{note}</p>}
+    </section>
+  )
+}
+
+export default function NetworkPerformance({ data, loading, error, onRetry }: Props) {
+  return (
+    <section className="panel performance-panel" tabIndex={-1} aria-labelledby="performance-title" aria-busy={loading}>
+      <div className="panel-heading">
+        <div>
+          <h2 id="performance-title">Network performance evidence</h2>
+          <p className="muted">Recorded normal operation experiment</p>
+        </div>
+        {data && <span className="status-label">{formatUtcDate(data.date)}</span>}
       </div>
 
-      <div className="performance-section-heading">
-        <ArrowDownUp size={16} />
-        <strong>TCP Throughput</strong>
-      </div>
-
-      <div className="performance-stat-grid">
-        <SummaryValue
-          label="Forward"
-          metric={tcp.forward.throughput_mbps}
-          unit="Mbps"
-        />
-        <SummaryValue
-          label="Reverse"
-          metric={tcp.reverse.throughput_mbps}
-          unit="Mbps"
-        />
-      </div>
-
-      <div className="performance-chart-grid">
-        <MetricChart
-          title="TCP Throughput"
-          unit="Mbps"
-          protocol="tcp"
-          metric="throughput_mbps"
-          data={data}
-        />
-      </div>
-
-      <div className="performance-section-heading">
-        <Radio size={16} />
-        <strong>UDP Performance</strong>
-      </div>
-
-      <div className="performance-stat-grid">
-        <SummaryValue
-          label="Forward jitter"
-          metric={udp.forward.jitter_ms!}
-          unit="ms"
-        />
-        <SummaryValue
-          label="Reverse jitter"
-          metric={udp.reverse.jitter_ms!}
-          unit="ms"
-        />
-        <SummaryValue
-          label="Forward packet loss"
-          metric={udp.forward.packet_loss_percent!}
-          unit="%"
-        />
-        <SummaryValue
-          label="Reverse packet loss"
-          metric={udp.reverse.packet_loss_percent!}
-          unit="%"
-        />
-      </div>
-
-      <div className="performance-chart-grid">
-        <MetricChart
-          title="UDP Jitter"
-          unit="ms"
-          protocol="udp"
-          metric="jitter_ms"
-          data={data}
-        />
-        <MetricChart
-          title="UDP Packet Loss"
-          unit="%"
-          protocol="udp"
-          metric="packet_loss_percent"
-          data={data}
-        />
-      </div>
-
-      <div className="performance-section-heading">
-        <Activity size={16} />
-        <strong>Experiment Methodology</strong>
-      </div>
-
-      <div className="performance-method">
-        <span>Date: {data.date}</span>
-        <span>Duration: {data.duration_seconds} seconds</span>
-        <span>Environment: {data.environment}</span>
-        <span>Topology: {data.topology}</span>
-      </div>
-
-      <div className="performance-disclaimer">
-        Measurements represent a virtualized Containerlab network
-        running on WSL2. They do not represent physical network
-        or internet capacity.
-      </div>
+      {loading ? (
+        <DataState kind="loading" message="Loading experiment results" detail="Retrieving recorded TCP and UDP measurements." />
+      ) : error ? (
+        <DataState kind="error" message="Experiment results could not be loaded" detail="The public experiment API did not return usable data in time. Retry the request." onRetry={onRetry} />
+      ) : !data ? (
+        <DataState kind="empty" message="No experiment results available" detail="No recorded normal operation experiment was returned." onRetry={onRetry} />
+      ) : (
+        <>
+          <div className="experiment-meta">
+            <div><span>Runs per direction</span><strong>{data.repetitions_per_direction}</strong></div>
+            <div><span>Duration per run</span><strong>{data.duration_seconds} s</strong></div>
+            <div><span>Environment</span><strong>{data.environment}</strong></div>
+          </div>
+          <p className="chart-guide">Relative bars compare directions within each metric; a full bar is the larger mean, not 100% utilization or packet loss. SD means standard deviation.</p>
+          <div className="performance-grid">
+            <MetricComparison title="Mean TCP throughput" unit="Mbps" forward={data.protocols.tcp.forward.throughput_mbps} reverse={data.protocols.tcp.reverse.throughput_mbps} />
+            <MetricComparison title="Mean UDP throughput" unit="Mbps" note="UDP uses the configured iPerf3 sending rate, not a maximum-capacity test." forward={data.protocols.udp.forward.throughput_mbps} reverse={data.protocols.udp.reverse.throughput_mbps} />
+            <MetricComparison title="Mean UDP jitter" unit="ms" note="Lower jitter indicates less variation in packet timing." forward={data.protocols.udp.forward.jitter_ms} reverse={data.protocols.udp.reverse.jitter_ms} />
+            <MetricComparison title="Mean UDP packet loss" unit="%" note="Lower loss is preferable. Mean loss is averaged per run, not calculated from the packet totals." packetTotals={data.protocols.udp} forward={data.protocols.udp.forward.packet_loss_percent} reverse={data.protocols.udp.reverse.packet_loss_percent} />
+          </div>
+          <div className="experiment-context">
+            <h3>Method and limitations</h3>
+            <p>Topology: {data.topology}. Differences are descriptive, not a statistical significance test.</p>
+            <p>Measurements represent a virtualized Containerlab network running on WSL2. They do not measure physical network or internet capacity.</p>
+          </div>
+        </>
+      )}
     </section>
   )
 }

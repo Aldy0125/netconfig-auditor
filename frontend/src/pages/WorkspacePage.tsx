@@ -1,43 +1,64 @@
 import type { LucideIcon } from 'lucide-react'
-import { ArrowUpRight, Construction } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import ExperimentEvidence from '../components/dashboard/ExperimentEvidence'
 
 interface WorkspacePageProps {
   title: string
   description: string
   icon: LucideIcon
-  note: string
+  available: string
+  pending: string
+  artifacts: string[]
+  experiment?: boolean
 }
 
 export default function WorkspacePage({
   title,
   description,
   icon: Icon,
-  note,
+  available,
+  pending,
+  artifacts,
+  experiment = false,
 }: WorkspacePageProps) {
   return (
-    <div className="workspace-placeholder">
+    <div className="workspace-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">PROJECT 4 WORKSPACE</div>
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
       </div>
 
-      <section className="panel placeholder-panel">
-        <div className="placeholder-icon">
-          <Icon size={30} />
+      {experiment && <ExperimentEvidence />}
+      <section className="panel workspace-panel">
+        <div className="workspace-heading">
+          <Icon size={27} strokeWidth={1.7} aria-hidden="true" />
+          <div>
+            <h2>{experiment ? 'Testing workspace status' : 'Workspace status'}</h2>
+            <p className="muted">{experiment ? 'Read-only experiment reporting' : 'Integration coming soon'}</p>
+          </div>
         </div>
-        <div className="placeholder-status">
-          <Construction size={15} />
-          Workspace foundation
-        </div>
-        <h2>{title}</h2>
-        <p>{note}</p>
-        <div className="placeholder-divider" />
-        <div className="placeholder-footer">
-          <span>Interface development in progress</span>
-          <ArrowUpRight size={17} />
+        <dl className="workspace-details">
+          <div>
+            <dt>Available in the project</dt>
+            <dd>{available}</dd>
+          </div>
+          <div>
+            <dt>Repository artifacts (paths, not downloads)</dt>
+            <dd>
+              <ul className="artifact-list">
+                {artifacts.map(path => <li key={path}><code>{path}</code></li>)}
+              </ul>
+            </dd>
+          </div>
+          <div>
+            <dt>Not connected to this interface</dt>
+            <dd>{pending}</dd>
+          </div>
+        </dl>
+        <div className="workspace-footer">
+          <Link to="/" className="secondary-button">Return to Overview</Link>
         </div>
       </section>
     </div>

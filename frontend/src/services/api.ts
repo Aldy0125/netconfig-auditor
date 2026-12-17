@@ -3,8 +3,8 @@ import type {
   BackupListResponse,
   DashboardSummary,
   DeviceListResponse,
-  PublicExperimentResponse,
 } from '../types/api'
+import { isPublicExperiment, isPublicSummary } from './publicResponse'
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ?? ''
@@ -35,8 +35,32 @@ async function getJson<T>(path: string): Promise<T> {
 export const getDashboardSummary = () =>
   getJson<DashboardSummary>('/api/v1/dashboard/summary')
 
-export const getPublicDashboardSummary = () =>
-  getJson<DashboardSummary>('/api/public/summary?include_counts=true')
+// Limit the public read-only requests, not future private write operations.
+const PUBLIC_TIMEOUT_MS = 10_000
+
+async function getPublicJson<T>(path: string, validate: (value: unknown) => value is T, signal?: AbortSignal): Promise<T> {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  if (signal?.aborted) abort()
+  const timeout = window.setTimeout(abort, PUBLIC_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+    if (!response.ok) throw new Error('Public API request failed')
+    const value: unknown = await response.json()
+    if (!validate(value)) throw new Error('Invalid public API response')
+    return value
+  } finally {
+    window.clearTimeout(timeout)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
+export const getPublicDashboardSummary = (signal?: AbortSignal) =>
+  getPublicJson('/api/public/summary?include_counts=true', isPublicSummary, signal)
 
 export const getAudits = (limit = 5, offset = 0) =>
   getJson<AuditListResponse>(
@@ -67,7 +91,5 @@ export const getDevice = (name: string) =>
   getJson(`/api/v1/devices/${encodeURIComponent(name)}`)
 
 
-export const getPublicExperiment = () =>
-  getJson<PublicExperimentResponse>(
-    '/api/public/experiments/normal-operation',
-  )
+export const getPublicExperiment = (signal?: AbortSignal) =>
+  getPublicJson('/api/public/experiments/normal-operation', isPublicExperiment, signal)
