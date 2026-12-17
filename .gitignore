@@ -55,3 +55,7 @@ Thumbs.db
 /topology/smoke-test/ssh/known_hosts
 /ansible.cfg
 /ansible/inventory/smoke.ini
+
+.venv-browser/
+.local-browser-tools/
+.playwright-cli/
